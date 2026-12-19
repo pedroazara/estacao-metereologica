@@ -54,10 +54,8 @@ class TelaSensores extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(
                     central.gravando
-                        ? 'Acompanhe os valores e a disponibilidade dos sensores '
-                              'da coleta em andamento.'
-                        : 'Escolha os sensores da próxima coleta e confira se '
-                              'as leituras estão chegando.',
+                        ? 'Leituras da coleta em andamento.'
+                        : 'Selecione os sensores da coleta.',
                     style: tema.textTheme.bodyLarge,
                   ),
                   const SizedBox(height: 16),
@@ -149,9 +147,7 @@ class TelaSensores extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Text(
-                            central.gravando
-                                ? 'Coleta em andamento'
-                                : 'Tudo pronto para começar?',
+                            central.gravando ? 'Coleta em andamento' : 'Coleta',
                             style: tema.textTheme.titleMedium,
                           ),
                           const SizedBox(height: 8),
@@ -266,7 +262,7 @@ class _CartaoSensor extends StatelessWidget {
     return Card.outlined(
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(12),
         side: BorderSide(
           color: c.selecionado ? cores.primary : cores.outlineVariant,
           width: c.selecionado ? 1.5 : 1,
@@ -342,7 +338,8 @@ class _CartaoSensor extends StatelessWidget {
               Text(
                 c.valor!,
                 style: tema.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
+                  fontFamily: 'SpaceMono',
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ],
@@ -450,6 +447,8 @@ IconData _icone(SensorId id) => switch (id) {
   SensorId.gpsCelular => Icons.my_location,
   SensorId.somCelular => Icons.mic_none,
   SensorId.ambienteRs485 => Icons.device_thermostat,
+  SensorId.qualidadeArEns160 => Icons.air,
+  SensorId.ambienteAht21 => Icons.thermostat_outlined,
   SensorId.luminosidadeGy302 => Icons.light_mode_outlined,
   SensorId.temperaturaKy028 => Icons.thermostat_outlined,
   SensorId.temperaturaKy013 => Icons.thermostat_outlined,

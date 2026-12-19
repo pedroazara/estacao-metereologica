@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../audio/decibelimetro.dart';
 import '../audio/medicao_sonora.dart';
+import '../tema/tema_skylog.dart';
 
 class TelaDecibelimetro extends StatefulWidget {
   final Decibelimetro? controlador;
@@ -156,7 +157,7 @@ class _TelaDecibelimetroState extends State<TelaDecibelimetro>
 
   @override
   Widget build(BuildContext context) {
-    const acento = Color(0xFF76E0C2);
+    const acento = CoresSkyLog.amareloSol;
     return Scaffold(
       appBar: AppBar(title: const Text('Decibelímetro')),
       bottomNavigationBar: SafeArea(
@@ -220,6 +221,7 @@ class _TelaDecibelimetroState extends State<TelaDecibelimetro>
                   Text(
                     _duracao(medicao.segundos),
                     style: const TextStyle(
+                      fontFamily: 'SpaceMono',
                       fontFeatures: [FontFeature.tabularFigures()],
                     ),
                   ),
@@ -229,9 +231,11 @@ class _TelaDecibelimetroState extends State<TelaDecibelimetro>
               Container(
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF102722),
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: acento.withValues(alpha: .25)),
+                  color: CoresSkyLog.azulProfundo,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: CoresSkyLog.azulGelo.withValues(alpha: .25),
+                  ),
                 ),
                 child: Column(
                   children: [
@@ -243,7 +247,7 @@ class _TelaDecibelimetroState extends State<TelaDecibelimetro>
                               ? Icons.circle
                               : Icons.pause_circle_outline,
                           size: 12,
-                          color: _som.medindo ? acento : Colors.white60,
+                          color: _som.medindo ? acento : CoresSkyLog.azulGelo,
                         ),
                         const SizedBox(width: 8),
                         Flexible(
@@ -256,7 +260,7 @@ class _TelaDecibelimetroState extends State<TelaDecibelimetro>
                             style: const TextStyle(
                               fontSize: 12,
                               letterSpacing: 1,
-                              color: Colors.white70,
+                              color: CoresSkyLog.azulGelo,
                             ),
                             textAlign: TextAlign.center,
                           ),
@@ -271,9 +275,10 @@ class _TelaDecibelimetroState extends State<TelaDecibelimetro>
                         child: Text(
                           atual == null ? '—' : _numero(atual),
                           style: const TextStyle(
+                            fontFamily: 'SpaceMono',
                             fontSize: 76,
                             height: 1.1,
-                            fontWeight: FontWeight.w300,
+                            fontWeight: FontWeight.w400,
                             color: acento,
                             fontFeatures: [FontFeature.tabularFigures()],
                           ),
@@ -293,7 +298,7 @@ class _TelaDecibelimetroState extends State<TelaDecibelimetro>
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontSize: 12,
-                        color: Colors.white70,
+                        color: CoresSkyLog.azulGelo,
                       ),
                     ),
                     const SizedBox(height: 22),
@@ -308,7 +313,7 @@ class _TelaDecibelimetroState extends State<TelaDecibelimetro>
                               ),
                         minHeight: 6,
                         color: acento,
-                        backgroundColor: Colors.white12,
+                        backgroundColor: CoresSkyLog.azulMedio,
                         semanticsLabel:
                             'Nível relativo à capacidade do microfone',
                       ),
@@ -316,7 +321,10 @@ class _TelaDecibelimetroState extends State<TelaDecibelimetro>
                     const SizedBox(height: 10),
                     const Text(
                       'Leitura RMS em blocos de 100 ms',
-                      style: TextStyle(fontSize: 12, color: Colors.white60),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: CoresSkyLog.azulGelo,
+                      ),
                     ),
                   ],
                 ),
@@ -338,8 +346,9 @@ class _TelaDecibelimetroState extends State<TelaDecibelimetro>
                       valor: _som.corrigir(medicao.maximoDbfs),
                     ),
                   ];
-                  if (limites.maxWidth < 330 ||
-                      MediaQuery.textScalerOf(context).scale(14) > 20) {
+                  final escalaValor =
+                      MediaQuery.textScalerOf(context).scale(23) / 23;
+                  if (limites.maxWidth < 330 * escalaValor) {
                     return Column(
                       children: itens
                           .map(
@@ -408,7 +417,7 @@ class _TelaDecibelimetroState extends State<TelaDecibelimetro>
                             pontos: medicao.historico,
                             omitirPiso: _som.calibrado,
                             ajuste: _som.ajuste,
-                            cor: acento,
+                            cor: esquema.primary,
                             texto: esquema.onSurfaceVariant,
                           ),
                         ),
@@ -507,8 +516,9 @@ class _Estatistica extends StatelessWidget {
         Text(
           valor == null ? '—' : _numero(valor!),
           style: const TextStyle(
+            fontFamily: 'SpaceMono',
             fontSize: 23,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w700,
             fontFeatures: [FontFeature.tabularFigures()],
           ),
         ),
@@ -579,7 +589,7 @@ class _GraficoSom extends CustomPainter {
       final p = TextPainter(
         text: TextSpan(
           text: txt,
-          style: TextStyle(color: texto, fontSize: 10),
+          style: TextStyle(fontFamily: 'SpaceMono', color: texto, fontSize: 10),
         ),
         textDirection: TextDirection.ltr,
       )..layout();

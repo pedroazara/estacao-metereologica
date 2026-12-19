@@ -4,6 +4,7 @@
 - [Organização e limpeza](organizacao/2026-10-10/relatorio.md): estrutura atual, movimentos, remoções e verificações.
 - [Arquitetura e telemetria](04-telemetria.md): fluxo atual e decisões anteriores identificadas como históricas.
 - [Base Raspberry Pi](05-base-raspberry-pi.md): operação atual por HTTP e notas de implantação.
+- [Base hospedada](06-hospedagem.md): base na internet com HTTPS, chave de acesso e implantação na alwaysdata.
 - [Hardware](../hardware/README.md), [firmware](../firmware/README.md) e [aplicativo](../app/README.md): entradas de cada componente.
 
 Os documentos `01`, `02` e `03` registram conhecimentos de conexão, protocolo

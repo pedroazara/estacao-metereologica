@@ -12,6 +12,9 @@ Estado local analisado em **10/10/2026**, baseado no commit
 A V1 é uma meta de montagem; o aplicativo declara `1.0.0+1`.
 Consulte a [documentação técnica consolidada](docs/versoes/2026-10-10-2cd5977-local/documentacao-tecnica.md) e o
 [inventário de READMEs](docs/versoes/2026-10-10-2cd5977-local/cobertura-readmes.md).
+O painel e o processamento multicamadas foram atualizados em **14/10/2026**;
+o [guia da base](docs/05-base-raspberry-pi.md#painel-multicamadas--14102026)
+descreve essa operação posterior ao documento versionado.
 
 ## Estado da versão 1
 
@@ -19,7 +22,6 @@ O **aplicativo**, o **site** e o **sistema de coleta e sincronização** têm
 implementação e testes locais. A V1 ainda precisa de integração de software e
 validação física, além de finalizar o hardware:
 
-- integrar ENS160+AHT21 no firmware principal, contrato BLE, aplicativo e base;
 - alinhar o firmware ao conversor automático e à retirada dos sensores antigos;
 - concluir o projeto da placa de circuito impresso;
 - usinar a placa na CNC e montar os componentes;
@@ -27,9 +29,13 @@ validação física, além de finalizar o hardware:
 - projetar e imprimir a caixa.
 
 O firmware atual ainda consulta WTGAHRS3, KY-013 e KY-038, e o aplicativo
-oferece KY-013/KY-038 na seleção. O ENS160+AHT21 existe apenas em sketch de
-teste; ainda não é transmitido pelo firmware principal nem selecionável no app.
-O som do telefone fica no JSONL, mas ainda não alimenta a medida de ruído no mapa.
+oferece KY-013/KY-038 na seleção. O ENS160+AHT21 foi integrado em **14/10/2026** ao firmware, à seleção do app
+e às camadas da base. O estado de aquecimento é separado das leituras válidas;
+veja [como testar](firmware/README.md#testar-ens160--aht21-no-firmware-principal).
+O som do telefone fica no JSONL e alimenta camadas próprias no mapa: nível
+digital em dBFS e nível sonoro estimado em dB SPL quando há calibração.
+As demais grandezas também têm camadas separadas por sensor, nas sessões e
+nas áreas planejadas, conforme a seleção registrada pelo aplicativo.
 
 ## Sensores definidos para a montagem V1
 
@@ -52,7 +58,7 @@ leituras do ENS160.
 ```text
 Sensor RS485 ────────────┐
 KY-028 ──────────────────┤
-ENS160 + AHT21 (previsto)┼── ESP32 ── Bluetooth ── aplicativo
+ENS160 + AHT21 ──────────┼── ESP32 ── Bluetooth ── aplicativo
 GY-302 / BH1750 ─────────┘                           + GPS do telefone
                                                      + nível sonoro
                                                             │
@@ -67,17 +73,15 @@ GY-302 / BH1750 ─────────┘                           + GPS d
                                                   site de visualização
 ```
 
-O ESP32 lê RS485, KY-028 e BH1750 e transmite os dados ao aplicativo por
+O ESP32 lê RS485, KY-028, BH1750 e ENS160+AHT21 e transmite os dados ao aplicativo por
 Bluetooth Low Energy. O aplicativo acrescenta a localização e o nível sonoro
 obtidos pelo telefone, registra a coleta e mantém o arquivo salvo localmente.
 Quando a base está acessível, a sessão pode ser sincronizada pela rede.
 
 A base recebe os arquivos, preserva os dados coletados, processa as medições e
 disponibiliza os resultados no site. A indisponibilidade da base durante o
-trabalho de campo não interrompe a coleta no telefone. Entretanto, no firmware
-atual o modo de configuração Wi-Fi anuncia BLE, mas retorna antes da aquisição
-e publicação dos sensores. O funcionamento completo sem rede Wi-Fi no arranque
-continua pendente.
+trabalho de campo não interrompe a coleta no telefone. A aquisição e o envio BLE do firmware também funcionam quando
+o ESP32 inicia no portal de configuração, sem uma rede Wi-Fi disponível.
 
 ## Divisão de responsabilidades
 
@@ -86,7 +90,7 @@ continua pendente.
 | ESP32 | Ler os sensores externos e transmitir as medições por Bluetooth |
 | Aplicativo | Receber as leituras, coletar GPS e nível sonoro, gravar e sincronizar as sessões |
 | Base | Armazenar e processar as coletas recebidas |
-| Site | Exibir sessões, trajetos e medições |
+| Site | Exibir sessões, trajetos, camadas por sensor e planejamento de área |
 | Placa de interface | Reunir ESP32, alimentação, conversor RS485 e conexões dos sensores |
 
 ## Hardware da estação
@@ -163,12 +167,15 @@ Verificações locais: na pasta `app`, com dependências já disponíveis,
 a análise apontou uma ocorrência informativa de estilo preexistente. Os 7 testes
 Python eram do filtro legado e foram removidos na limpeza posterior; os testes
 do aplicativo permanecem. O painel CNC possui testes próprios em `ferramentas/`.
+As regressões atuais da base multicamadas podem ser executadas na raiz com
+`python3 -m unittest discover -s tests -v`.
 
 ## Etapas para concluir a V1
 
 - [ ] Integrar ENS160+AHT21 de ponta a ponta e retirar opções antigas da coleta V1.
 - [ ] Resolver aquisição no modo de configuração Wi-Fi e alinhar `PINO_DE`.
-- [ ] Integrar som do telefone ao processamento e à visualização da base.
+- [x] Integrar som do telefone ao processamento e à visualização da base, com
+      dBFS e dB SPL estimado em camadas separadas.
 
 - [ ] Finalizar o esquema e o leiaute da PCB.
 - [ ] Conferir os módulos, footprints, conectores e tensões com os componentes

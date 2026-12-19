@@ -155,6 +155,90 @@ void main() {
   });
 
   test(
+    'ENS160 selecionado preserva estado e não mistura AHT21 ou RS485',
+    () async {
+      await ble.iniciarGravacao(sensores: {SensorId.qualidadeArEns160});
+      _amb(ble, {
+        'seq': 1,
+        'temp': 25,
+        'aht21_temp': 24.5,
+        'aht21_umid': 50,
+        'ens160_eco2': 600,
+        'ens160_tvoc': 0,
+        'ens160_aqi': 1,
+        'ens160_estado': 'normal',
+        'ens160_valido': true,
+        'ens160_compensado': true,
+      });
+      expect(gravador.linhasSalvas.last['m'], {
+        'seq': 1,
+        'ens160_eco2': 600,
+        'ens160_tvoc': 0,
+        'ens160_aqi': 1,
+        'ens160_estado': 'normal',
+        'ens160_valido': true,
+        'ens160_compensado': true,
+      });
+      _amb(ble, {
+        'seq': 2,
+        'ens160_eco2': 600,
+        'ens160_tvoc': 0,
+        'ens160_aqi': 1,
+        'ens160_estado': 'aquecimento',
+        'ens160_valido': false,
+      });
+      expect(ble.camposAmbienteValidos, isEmpty);
+      expect(gravador.linhasSalvas.last['m'], {
+        'seq': 2,
+        'ens160_eco2': null,
+        'ens160_tvoc': null,
+        'ens160_aqi': null,
+        'ens160_estado': 'aquecimento',
+        'ens160_valido': false,
+      });
+    },
+  );
+
+  test(
+    'AHT21 registra valores próprios e ausência sem inventar zero',
+    () async {
+      await ble.iniciarGravacao(sensores: {SensorId.ambienteAht21});
+      _amb(ble, {
+        'seq': 1,
+        'temp': 30,
+        'umid': 40,
+        'aht21_temp': 0,
+        'aht21_umid': 0,
+      });
+      expect(gravador.linhasSalvas.last['m'], {
+        'seq': 1,
+        'aht21_temp': 0,
+        'aht21_umid': 0,
+      });
+      _amb(ble, {'seq': 2, 'aht21_temp': null, 'aht21_umid': null});
+      expect(gravador.linhasSalvas.last['m'], {
+        'seq': 2,
+        'aht21_temp': null,
+        'aht21_umid': null,
+      });
+      expect(ble.ambiente!.temperaturaAht21, isNull);
+      expect(ble.camposAmbienteValidos, isEmpty);
+    },
+  );
+
+  test('rejeita limites e AQI fracionado do ENS160', () {
+    _amb(ble, {
+      'ens160_eco2': 399,
+      'ens160_tvoc': 65001,
+      'ens160_aqi': 2.5,
+      'aht21_umid': 101,
+      'ens160_estado': 'normal',
+      'ens160_valido': true,
+    });
+    expect(ble.camposAmbienteValidos, isEmpty);
+  });
+
+  test(
     'chamada legada continua gravando GPS e pacote ambiental completo',
     () async {
       gps.emitir();

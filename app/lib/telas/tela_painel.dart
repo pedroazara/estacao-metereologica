@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../coleta/central_sensores.dart';
 import '../modelo/sensores.dart';
+import '../rede/base_status.dart';
+import '../tema/logo_skylog.dart';
+import 'widgets/conexoes_inicio.dart';
 
 /// O início organiza a coleta; a conferência dos valores fica em Sensores.
 class TelaPainel extends StatelessWidget {
@@ -9,6 +12,7 @@ class TelaPainel extends StatelessWidget {
   final VoidCallback abrirSensores;
   final VoidCallback abrirSessoes;
   final VoidCallback abrirMapa;
+  final BaseStatus? base;
 
   const TelaPainel({
     super.key,
@@ -16,6 +20,7 @@ class TelaPainel extends StatelessWidget {
     required this.abrirSensores,
     required this.abrirSessoes,
     required this.abrirMapa,
+    this.base,
   });
 
   @override
@@ -36,48 +41,20 @@ class TelaPainel extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: cores.primaryContainer,
-                          borderRadius: BorderRadius.circular(18),
-                        ),
-                        child: Icon(
-                          Icons.landscape_outlined,
-                          color: cores.onPrimaryContainer,
-                          size: 30,
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Skylog',
-                              style: tema.textTheme.headlineMedium,
-                            ),
-                            Text(
-                              'Suas medições em campo',
-                              style: tema.textTheme.bodyMedium?.copyWith(
-                                color: cores.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: LogoSkyLog(),
                   ),
-                  const SizedBox(height: 28),
+                  const SizedBox(height: 12),
+                  ConexoesInicio(ble: central.ble, base: base),
+                  const SizedBox(height: 16),
                   Card.filled(
                     margin: EdgeInsets.zero,
                     color: central.gravando
                         ? cores.primaryContainer
-                        : cores.surfaceContainerHigh,
+                        : cores.surface,
                     child: Padding(
-                      padding: const EdgeInsets.all(24),
+                      padding: const EdgeInsets.all(20),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -96,7 +73,7 @@ class TelaPainel extends StatelessWidget {
                                 child: Text(
                                   central.gravando
                                       ? 'Coleta em andamento'
-                                      : 'Prepare sua coleta',
+                                      : 'Nova coleta',
                                   style: tema.textTheme.titleLarge,
                                 ),
                               ),
@@ -105,10 +82,8 @@ class TelaPainel extends StatelessWidget {
                           const SizedBox(height: 12),
                           Text(
                             central.gravando
-                                ? 'Acompanhe os sensores durante a coleta. '
-                                      'Ao encerrar, os registros ficam salvos no celular.'
-                                : 'Escolha o que deseja medir e confira os sensores '
-                                      'antes de começar a registrar.',
+                                ? 'Os registros estão sendo salvos no celular.'
+                                : 'Selecione os sensores antes de iniciar.',
                             style: tema.textTheme.bodyLarge,
                           ),
                           const SizedBox(height: 24),
@@ -240,8 +215,6 @@ class TelaPainel extends StatelessWidget {
                     ),
                   ],
                   const SizedBox(height: 28),
-                  Text('Seu trabalho', style: tema.textTheme.titleMedium),
-                  const SizedBox(height: 12),
                   Card.outlined(
                     margin: EdgeInsets.zero,
                     child: Column(
@@ -298,7 +271,7 @@ class _Indicador extends StatelessWidget {
       Text(
         valor,
         style: Theme.of(context).textTheme.headlineMedium
-            ?.copyWith(fontWeight: FontWeight.w600),
+            ?.copyWith(fontFamily: 'SpaceMono', fontWeight: FontWeight.w700),
       ),
       const SizedBox(height: 4),
       Text(rotulo, style: Theme.of(context).textTheme.bodyMedium),

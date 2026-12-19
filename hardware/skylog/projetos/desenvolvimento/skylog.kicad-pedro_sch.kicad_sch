@@ -1058,7 +1058,7 @@
 							)
 						)
 					)
-					(number "2"
+					(number "3"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1076,7 +1076,7 @@
 							)
 						)
 					)
-					(number "3"
+					(number "2"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -2154,7 +2154,7 @@
 							)
 						)
 					)
-					(number "CN1.1"
+					(number "CN1.3"
 						(effects
 							(font
 								(size 1.016 1.016)
@@ -2190,7 +2190,7 @@
 							)
 						)
 					)
-					(number "CN1.3"
+					(number "CN1.1"
 						(effects
 							(font
 								(size 1.016 1.016)
@@ -2401,7 +2401,7 @@
 					)
 				)
 			)
-			(property "Pinagem" "1 VIN; 2 GND; 3 RS485_A+; 4 RS485_B−. Numeração adotada no projeto."
+			(property "Pinagem" "1 VIN; 2 GND; 3 RS485_B−; 4 RS485_A+. Posições 3 e 4 invertidas em 04/12/2026."
 				(at 0 12.7 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -2483,7 +2483,7 @@
 							)
 						)
 					)
-					(number "3"
+					(number "4"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -2501,7 +2501,7 @@
 							)
 						)
 					)
-					(number "4"
+					(number "3"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -4501,7 +4501,7 @@
 				)
 			)
 		)
-		(property "Description" "Módulo pronto RS485 / TTL V2 de Virendra K; direção automática. CN1: TXD entrada, RXD saída, GND, +5V. CN2: B, A, GND. Geometria da PCB original; validar montagem."
+		(property "Description" "Módulo pronto RS485 / TTL V2 de Virendra K; direção automática. CN1 nesta placa: GND, RXD saída, TXD entrada, +5V (posições 1 e 3 invertidas em relação ao original). CN2: B, A, GND. Geometria da PCB original; validar montagem."
 			(at 172.72 68.58 0)
 			(hide yes)
 			(show_name no)
@@ -4512,7 +4512,7 @@
 				)
 			)
 		)
-		(property "Pinagem" "CN1.1 TXD entrada; CN1.2 RXD saída; CN1.3 GND; CN1.4 +5V; CN2.1 B; CN2.2 A; CN2.3 GND"
+		(property "Pinagem" "CN1.1 GND; CN1.2 RXD saída; CN1.3 TXD entrada; CN1.4 +5V; CN2.1 B; CN2.2 A; CN2.3 GND. ATENÇÃO: CN1.1 e CN1.3 (TXD/GND) invertidos em 04/12/2026 em relação ao módulo OSHWLab original e à biblioteca skylog."
 			(at 172.72 68.58 0)
 			(hide yes)
 			(show_name no)
@@ -4716,7 +4716,7 @@
 				)
 			)
 		)
-		(property "Pinagem" "1 VIN; 2 GND; 3 RS485_A+; 4 RS485_B−. Numeração adotada no projeto."
+		(property "Pinagem" "1 VIN; 2 GND; 3 RS485_B−; 4 RS485_A+. Posições 3 e 4 invertidas em 04/12/2026."
 			(at 257.81 49.53 0)
 			(hide yes)
 			(show_name no)

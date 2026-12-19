@@ -276,6 +276,10 @@ class EstacaoBle extends ChangeNotifier {
   }
 
   Future<void> _conectar(BluetoothDevice d) async {
+    // Identidade/configuração da conexão anterior não podem filtrar os planos
+    // de uma estação nova enquanto as primeiras notificações ainda não vieram.
+    status = null;
+    config = null;
     _mudar(EstadoLigacao.conectando, 'conectando...');
     _dispositivo = d;
     await _assEstado?.cancel();
@@ -310,6 +314,13 @@ class EstacaoBle extends ChangeNotifier {
           id == Contrato.status.toLowerCase() ||
           id == Contrato.cfg.toLowerCase()) {
         await _assinar(c, id);
+        if (id == Contrato.status.toLowerCase() && c.properties.read) {
+          try {
+            processarPacote(id, await c.read());
+          } catch (_) {
+            // A configuração lida abaixo também contém o identificador.
+          }
+        }
       }
     }
     try {
@@ -343,11 +354,8 @@ class EstacaoBle extends ChangeNotifier {
       ambiente = Ambiente.doJson(j);
       ultimaLeituraAmbiente = DateTime.now();
       _camposAmbienteValidos = Set.unmodifiable({
-        for (final campo in const ['temp', 'umid', 'lux', 't28', 't13', 'db'])
-          if (j[campo] is num &&
-              (j[campo] as num).isFinite &&
-              (campo != 'lux' || (j[campo] as num) >= 0))
-            campo,
+        for (final campo in SensorId.values.expand((s) => s.camposAmbiente))
+          if (_campoAmbienteValido(campo, j)) campo,
       });
       if (gravador.gravando && !_iniciandoGravacao) {
         if (_sensoresGravacao == null) {
@@ -360,6 +368,24 @@ class EstacaoBle extends ChangeNotifier {
             for (final campo in _camposAmbienteValidos)
               if (permitidos.contains(campo)) campo: j[campo],
           };
+          // Ausência explícita encerra a validade da última leitura na base.
+          // O estado também fica registrado durante aquecimento e falhas.
+          for (final campo in permitidos) {
+            if ((campo.startsWith('ens160_') || campo.startsWith('aht21_')) &&
+                j.containsKey(campo) &&
+                !_camposAmbienteValidos.contains(campo)) {
+              filtrado[campo] = null;
+            }
+          }
+          if (_sensoresGravacao!.contains(SensorId.qualidadeArEns160)) {
+            for (final campo in const [
+              'ens160_estado',
+              'ens160_valido',
+              'ens160_compensado',
+            ]) {
+              if (j.containsKey(campo)) filtrado[campo] = j[campo];
+            }
+          }
           if (filtrado.isNotEmpty) {
             if (j.containsKey('seq')) filtrado['seq'] = j['seq'];
             gravador.anexar('amb', filtrado);
@@ -372,6 +398,26 @@ class EstacaoBle extends ChangeNotifier {
       config = Configuracao.doJson(j);
     }
     notifyListeners();
+  }
+
+  bool _campoAmbienteValido(String campo, Map<String, dynamic> j) {
+    final valor = j[campo];
+    if (valor is! num || !valor.isFinite) return false;
+    if (campo.startsWith('ens160_') &&
+        (j['ens160_valido'] == false ||
+            (j['ens160_estado'] != null && j['ens160_estado'] != 'normal'))) {
+      return false;
+    }
+    return switch (campo) {
+      'lux' => valor >= 0,
+      'ens160_eco2' => valor >= 400 && valor <= 65000,
+      'ens160_tvoc' => valor >= 0 && valor <= 65000,
+      'ens160_aqi' =>
+        valor >= 1 && valor <= 5 && valor == valor.roundToDouble(),
+      'aht21_temp' => valor >= -80 && valor <= 150,
+      'aht21_umid' => valor >= 0 && valor <= 100,
+      _ => true,
+    };
   }
 
   /// Envia a configuracao. A estacao responde por notify com o estado real

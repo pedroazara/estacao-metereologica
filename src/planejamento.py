@@ -29,6 +29,9 @@ import math
 import sqlite3
 from datetime import datetime
 
+from processar_sessao import abrir_banco
+from camadas import catalogo_pontos, json_objeto, numero, ponto_da_linha
+
 GRAUS_PARA_M = 111320.0
 
 
@@ -62,7 +65,7 @@ CREATE TABLE IF NOT EXISTS planos (
 
 
 def _abrir(caminho_db):
-    con = sqlite3.connect(caminho_db)
+    con = abrir_banco(caminho_db)
     con.executescript(ESQUEMA)
     return con
 
@@ -246,9 +249,9 @@ def pontos_do_plano(caminho_db, plano_id):
         if tracos is None:
             return []
         try:
+            con.row_factory = sqlite3.Row
             amostras = con.execute(
-                "SELECT lat, lon, temp, umid, sessao FROM derivado "
-                "WHERE dev = ?", (dev,)).fetchall()
+                "SELECT * FROM derivado WHERE dev = ? ORDER BY ts, rowid", (dev,)).fetchall()
         except sqlite3.Error:
             return []
     finally:
@@ -258,11 +261,27 @@ def pontos_do_plano(caminho_db, plano_id):
 
     segmentos = _segmentos_dos_tracos(tracos, lat0, lon0)
     resultado = []
-    for (alat, alon, temp, umid, sessao) in amostras:
-        if _ponto_dentro(alat, alon, segmentos, lat0, lon0):
-            resultado.append({"lat": alat, "lon": alon, "temp": temp,
-                               "umid": umid, "sessao": sessao})
+    for linha in amostras:
+        if numero(linha["lat"], -90, 90) is None or numero(linha["lon"], -180, 180) is None:
+            continue
+        if _ponto_dentro(linha["lat"], linha["lon"], segmentos, lat0, lon0):
+            resultado.append(ponto_da_linha(linha))
     return resultado
+
+
+def camadas_do_plano(caminho_db, plano_id):
+    """Catálogo das camadas dos pontos da área, incluindo selecionadas sem leitura."""
+    pontos = pontos_do_plano(caminho_db, plano_id)
+    sessoes = {p["sessao"] for p in pontos}
+    ids = set()
+    con = _abrir(caminho_db)
+    try:
+        for sessao in sessoes:
+            linha = con.execute("SELECT metadados FROM sessoes WHERE sessao = ?", (sessao,)).fetchone()
+            ids.update(json_objeto(linha[0] if linha else None).get("camadas_ids", []))
+    finally:
+        con.close()
+    return catalogo_pontos(pontos, ids)
 
 
 def cobertura_sessao(caminho_db, dev, sessao):
@@ -280,8 +299,9 @@ def cobertura_sessao(caminho_db, dev, sessao):
         plano_id, nome, rota = p
         tracos, lat0, lon0 = _tracos_validos(rota)
         try:
+            con.row_factory = sqlite3.Row
             amostras = con.execute(
-                "SELECT lat, lon, temp, umid FROM derivado "
+                "SELECT * FROM derivado "
                 "WHERE dev = ? AND sessao = ? ORDER BY ts", (dev, sessao)
             ).fetchall()
         except sqlite3.Error:
@@ -290,10 +310,13 @@ def cobertura_sessao(caminho_db, dev, sessao):
         con.close()
 
     segmentos = _segmentos_dos_tracos(tracos, lat0, lon0) if tracos else []
-    pontos = [
-        {"lat": la, "lon": lo, "temp": t, "umid": u,
-         "dentro": bool(segmentos) and _ponto_dentro(la, lo, segmentos, lat0, lon0)}
-        for (la, lo, t, u) in amostras
-    ]
+    pontos = []
+    for linha in amostras:
+        if numero(linha["lat"], -90, 90) is None or numero(linha["lon"], -180, 180) is None:
+            continue
+        ponto = ponto_da_linha(linha)
+        ponto["dentro"] = bool(segmentos) and _ponto_dentro(
+            ponto["lat"], ponto["lon"], segmentos, lat0, lon0)
+        pontos.append(ponto)
     return {"plano_id": plano_id, "plano_nome": nome,
             "tracos": tracos or [], "pontos": pontos}

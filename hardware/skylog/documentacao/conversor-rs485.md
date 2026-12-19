@@ -65,6 +65,8 @@ Os números incluem o conector original: `CN1.1` significa pino 1 do conector CN
 | CN2.2 | A | RS485_A do sensor |
 | CN2.3 | GND | Terra comum |
 
+> **Variante `projetos/desenvolvimento` (04/12/2026):** na placa dessa variante, as posições 1 e 3 do CN1 foram invertidas a pedido: a ilha da posição 1 liga ao **GND** (pelo plano de cobre) e a da posição 3 liga ao **RS485_TX** (GPIO17). A tabela acima continua descrevendo o módulo original e o projeto de referência; o símbolo da biblioteca `skylog` não foi alterado. Conferir a ordem dos fios ou do módulo usado antes de montar.
+
 TXD/RXD são os nomes do projeto original. A direção foi conferida seguindo as conexões internas do 74HC04: TXD entra no pino 1; RXD sai do pino 4. O módulo tem controle automático de direção e não expõe DE/RE. Ao usar este módulo com o firmware da estação, selecionar `PINO_DE = -1`; os sketches existentes continuam com sua configuração anterior.
 
 ## Montagem e dimensões

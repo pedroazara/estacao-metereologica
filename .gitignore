@@ -4,6 +4,7 @@ __pycache__/
 
 # dados coletados
 data/*.csv
+data/uws/
 !data/.gitkeep
 
 # PDFs baixados do Drive da WitMotion
@@ -24,3 +25,13 @@ hardware/skylog/modelos/*.snapshot.*.zip
 # Backups automáticos futuros do KiCad
 hardware/**/*-backups/
 hardware/**/_restore_backup_*/
+
+# Saídas locais geradas pelo Claude (APK, prévias)
+Claude outputs/
+
+# Configuração local do Claude Code (mantém só os atalhos de execução)
+.claude/*
+!.claude/launch.json
+
+# Backups automáticos do banco
+data/*.backup-*

@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 
+import 'endereco_base.dart';
+
 /// Envia as sessoes gravadas no celular para a base, por HTTP POST.
 ///
 /// POR QUE HTTP E NAO MQTT. A sincronizacao e "despejar o arquivo quando chegar
@@ -35,10 +37,9 @@ class Sincronizador {
   }
 
   Future<void> salvarBase(String host) async {
-    base = host.trim();
-    try {
-      await (await _arquivoConfig()).writeAsString(base);
-    } catch (_) {}
+    final novoHost = host.trim();
+    await (await _arquivoConfig()).writeAsString(novoHost);
+    base = novoHost;
   }
 
   /// Envia um arquivo. Retorna um resultado legivel para a UI.
@@ -46,15 +47,17 @@ class Sincronizador {
     final nome = arquivo.path.split('/').last;
     final dev = nome.split('-').first; // o gravador nomeia dev-<carimbo>.jsonl
     final corpo = await arquivo.readAsBytes();
+    final chave = await EnderecoBase.carregarChave();
 
     final cliente = HttpClient()
       ..connectionTimeout = const Duration(seconds: 8);
     try {
       final req = await cliente
-          .postUrl(Uri.parse('http://$base:$porta/sync'))
+          .postUrl(EnderecoBase.uri(base, '/sync', porta: porta))
           .timeout(const Duration(seconds: 8));
       req.headers.set('X-Dev', dev);
       req.headers.set('X-Sessao', nome);
+      EnderecoBase.autorizar(req, chave);
       req.headers.contentType = ContentType('application', 'x-ndjson');
       // ESSENCIAL: sem definir contentLength, o HttpClient manda o corpo em
       // "chunked" (sem cabecalho Content-Length), e a base - que le exatamente
@@ -64,6 +67,9 @@ class Sincronizador {
       req.add(corpo);
       final resp = await req.close().timeout(const Duration(seconds: 30));
       final texto = await utf8.decodeStream(resp);
+      if (resp.statusCode == HttpStatus.unauthorized) {
+        return ResultadoSync(false, 'a base recusou a chave de acesso');
+      }
       if (resp.statusCode != 200) {
         return ResultadoSync(false, 'base respondeu ${resp.statusCode}');
       }
@@ -72,9 +78,11 @@ class Sincronizador {
         return ResultadoSync(false, (j['erro'] ?? 'falha').toString());
       }
       await _marcarEnviado(arquivo);
-      return ResultadoSync(true,
-          j['ja_tinha'] == true ? 'a base ja tinha' : 'enviada',
-          jaTinha: j['ja_tinha'] == true);
+      return ResultadoSync(
+        true,
+        j['ja_tinha'] == true ? 'a base ja tinha' : 'enviada',
+        jaTinha: j['ja_tinha'] == true,
+      );
     } on SocketException {
       return ResultadoSync(false, 'base inacessivel — ela esta ligada?');
     } catch (e) {
@@ -89,8 +97,8 @@ class Sincronizador {
   /// dela; o celular guarda a sua. Ver docs/04-telemetria.md ("nao apague").
   static Future<void> _marcarEnviado(File arquivo) async {
     try {
-      await File('${arquivo.path}.enviado').writeAsString(
-          DateTime.now().toIso8601String());
+      await File('${arquivo.path}.enviado')
+          .writeAsString(DateTime.now().toIso8601String());
     } catch (_) {}
   }
 

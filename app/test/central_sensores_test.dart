@@ -154,6 +154,66 @@ void main() {
     expect(central.podeIniciar, isFalse);
   });
 
+  test('ENS160 aguarda normalização e AHT21 permanece independente', () async {
+    await central.alterar(SensorId.qualidadeArEns160, true);
+    await central.alterar(SensorId.ambienteAht21, true);
+    final pacote = <String, dynamic>{
+      'aht21_temp': 24.5,
+      'aht21_umid': 50,
+      'ens160_eco2': null,
+      'ens160_tvoc': null,
+      'ens160_aqi': null,
+      'ens160_estado': 'aquecimento',
+      'ens160_valido': false,
+    };
+    ambiente(pacote);
+    expect(central.conferir(SensorId.qualidadeArEns160).estado, 'Aquecendo');
+    expect(central.conferir(SensorId.qualidadeArEns160).valor, isNull);
+    expect(central.conferir(SensorId.ambienteAht21).pronto, isTrue);
+    expect(central.conferir(SensorId.ambienteAht21).valor, '24,5 °C · 50,0 %');
+    expect(central.podeIniciar, isFalse);
+    ambiente({...pacote, 'ens160_estado': 'inicializando'});
+    expect(
+      central.conferir(SensorId.qualidadeArEns160).estado,
+      'Inicializando',
+    );
+    ambiente({...pacote, 'ens160_estado': 'ausente'});
+    expect(
+      central.conferir(SensorId.qualidadeArEns160).estado,
+      'Sensor não encontrado',
+    );
+    ambiente({
+      ...pacote,
+      'ens160_estado': 'normal',
+      'ens160_valido': true,
+      'ens160_eco2': 520,
+      'ens160_tvoc': 0,
+      'ens160_aqi': 1,
+      'ens160_compensado': false,
+    });
+    final ens = central.conferir(SensorId.qualidadeArEns160);
+    expect(ens.valor, 'eCO₂ 520 ppm · TVOC 0 ppb · AQI 1/5');
+    expect(ens.detalhe, contains('Sem compensação'));
+    expect(central.podeIniciar, isTrue);
+  });
+
+  test(
+    'envio ambiental desativado orienta ajustes mesmo com leitura em cache',
+    () async {
+      await central.alterar(SensorId.ambienteAht21, true);
+      ambiente({'aht21_temp': 24, 'aht21_umid': 50});
+      expect(central.podeIniciar, isTrue);
+      ble.processarPacote(Contrato.cfg, utf8.encode('{"amb":false}'));
+      expect(
+        central.conferir(SensorId.ambienteAht21).estado,
+        'Envio desativado',
+      );
+      expect(central.podeIniciar, isFalse);
+      ble.processarPacote(Contrato.cfg, utf8.encode('{"amb":true}'));
+      expect(central.podeIniciar, isTrue);
+    },
+  );
+
   test(
     'som de conferência não é salvo e coleta guarda só níveis posteriores',
     () async {

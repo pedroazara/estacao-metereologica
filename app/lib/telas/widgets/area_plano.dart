@@ -10,15 +10,18 @@ import '../../modelo/plano.dart';
 /// [Opacity] em volta de tudo), nao em cada circulo.
 ///
 /// Por que isso importa: com opacidade por circulo, pinceladas que se
-/// cruzam ficam mais escuras onde se sobrepoem - uma mancha esverdeada
+/// cruzam ficam mais escuras onde se sobrepoem - uma mancha
 /// desigual, "tudo sobreposto". Com opacidade so na camada, nao importa
 /// quantos circulos se sobreponham por baixo: o resultado visual e sempre
 /// a MESMA cor solida.
 class AreaPlanoOverlay extends StatelessWidget {
   final List<Traco> tracos;
   final double opacidade;
-  const AreaPlanoOverlay(
-      {super.key, required this.tracos, this.opacidade = 0.45});
+  const AreaPlanoOverlay({
+    super.key,
+    required this.tracos,
+    this.opacidade = 0.45,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +35,9 @@ class AreaPlanoOverlay extends StatelessWidget {
                 point: LatLng(lat, lon),
                 radius: t.raioM,
                 useRadiusInMeter: true,
-                color: const Color(0xFF2F9E57), // opaco - a mistura fica na Opacity
+                color: const Color(
+                  0xFF2E4E8C,
+                ), // opaco - a mistura fica na Opacity
               ),
         ],
       ),

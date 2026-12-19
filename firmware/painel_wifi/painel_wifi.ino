@@ -31,7 +31,8 @@
  *     estacao/<dev>/amb      0.5 Hz   temp/umidade RS485, ruido (dB, Leq), as
  *                                     duas temperaturas auxiliares (KY-028/KY-013,
  *                                     pra deteccao de variacao - ver docs do Kalman)
- *                                     e luminosidade (lux, GY-302/BH1750)
+ *                                     e luminosidade (lux, GY-302/BH1750),
+ *                                     ENS160 (eCO2 estimado/TVOC/AQI) e AHT21
  *     estacao/<dev>/status   retained + LWT
  *
  * Ajuste MQTT_HOST para o nome mDNS da base. Deixe "" para desligar o envio e usar
@@ -63,8 +64,12 @@
  *
  * GY-302 (chip BH1750, luminosidade): SDA->GPIO21, SCL->GPIO22, 3V3,
  * ADDR->GND (endereco 0x23). Digital via I2C, ja calibrado de fabrica em
- * lux - sem divisor resistivo nem calibracao contra referencia, ao contrario
- * dos NTCs (ver firmware/teste_gy302/).
+ * lux - sem divisor resistivo nem calibracao contra referencia.
+ * ENS160 + AHT21: compartilha SDA21/SCL22 a 3,3 V. ENS160 em 0x52 ou 0x53,
+ * AHT21 em 0x38. Driver em qualidade_ar.h/.cpp, sem bibliotecas adicionais.
+ * MAX17048 (medidor de carga da 18650): mesmo SDA21/SCL22, 0x36; CELL+/CELL-
+ * direto nos polos da celula. Driver em bateria.h/.cpp. Sem o modulo, os
+ * campos bat_* saem como null e o resto segue normal.
  */
 
 #include <WiFi.h>
@@ -79,6 +84,8 @@
 #include "wtgahrs3.h"
 #include "ambiente_rs485.h"
 #include "ble_estacao.h"
+#include "qualidade_ar.h"
+#include "bateria.h"
 
 // ---------------------------------------------------------------------------
 // Configuracao
@@ -178,6 +185,8 @@ static const double METROS_POR_GRAU_LAT = 111320.0;
 // ---------------------------------------------------------------------------
 WTGAHRS3      sensor(Serial2, PINO_DE, ENDERECO_PADRAO);              // 0x50, GPS
 AmbienteRS485 ambiente(Serial2, PINO_DE, ENDERECO_AMBIENTAL_PADRAO);  // 0x01, T/UR
+QualidadeAr qualidadeAr;
+Bateria bateria;  // MAX17048 em 0x36, mesmo I2C; ver bateria.h
 
 // ---------------------------------------------------------------------------
 // Estado
@@ -518,8 +527,6 @@ float lerTemperaturaNTC(uint8_t pino, float calA, float calB) {
 // GY-302 / BH1750: driver minimo por I2C, sem biblioteca externa (ver
 // firmware/teste_gy302/). iniciarBh1750() e chamado uma vez no setup().
 bool iniciarBh1750() {
-  Wire.begin(PINO_SDA, PINO_SCL);
-
   Wire.beginTransmission(BH1750_ENDERECO);
   Wire.write(0x01);  // power on
   if (Wire.endTransmission() != 0) return false;
@@ -539,20 +546,48 @@ bool lerBh1750(float &luxSaida) {
   return true;
 }
 
+String numeroJson(float valor, bool valido, uint8_t casas = 1) {
+  return valido && isfinite(valor) ? String(valor, (unsigned int)casas) : String("null");
+}
+
+String qualidadeArJson() {
+  const QualidadeArLeitura &ar = qualidadeAr.leitura();
+  String json;
+  json.reserve(240);
+  json = "\"ens160_estado\":\"";
+  json += QualidadeAr::nomeEstado(ar.estado);
+  json += "\",\"ens160_valido\":";
+  json += ar.valida ? "true" : "false";
+  json += ",\"ens160_compensado\":";
+  json += ar.compensado ? "true" : "false";
+  json += ",\"ens160_eco2\":" + numeroJson(ar.eco2Ppm, ar.valida, 0);
+  json += ",\"ens160_tvoc\":" + numeroJson(ar.tvocPpb, ar.valida, 0);
+  json += ",\"ens160_aqi\":" + numeroJson(ar.aqi, ar.valida, 0);
+  json += ",\"aht21_temp\":" + numeroJson(ar.temperaturaC, ar.ahtValido);
+  json += ",\"aht21_umid\":" + numeroJson(ar.umidadeRH, ar.ahtValido);
+  return json;
+}
+
 void publicarAmbiente() {
-  if (!leituraValida) return;
+  if (!cfg.usarAmb) return;
   float dB   = fecharLeq();
   float t028 = lerTemperaturaNTC(PINO_KY028_AO, KY028_CAL_A, KY028_CAL_B);
   float t013 = lerTemperaturaNTC(PINO_KY013_AO, KY013_CAL_A, KY013_CAL_B);
   float lux  = -1.0f;  // -1 = sem leitura valida (sensor ausente ou falha)
   if (bh1750Disponivel) lerBh1750(lux);
-  char json[224];
-  snprintf(json, sizeof(json),
-           "{\"seq\":%lu,\"temp\":%.1f,\"umid\":%.1f,\"db\":%.1f,\"t28\":%.1f,\"t13\":%.1f,\"lux\":%.1f}",
-           (unsigned long)seqAmb++, temperatura, umidade, dB, t028, t013, lux);
+  String json;
+  json.reserve(448);
+  json = "{\"seq\":" + String(seqAmb++);
+  json += ",\"temp\":" + numeroJson(temperatura, leituraValida);
+  json += ",\"umid\":" + numeroJson(umidade, leituraValida);
+  json += ",\"db\":" + numeroJson(dB, true);
+  json += ",\"t28\":" + numeroJson(t028, true);
+  json += ",\"t13\":" + numeroJson(t013, true);
+  json += ",\"lux\":" + numeroJson(lux, lux >= 0);
+  json += "," + qualidadeArJson() + "}";
   BleEstacao::publicarAmb(json);
   if (!mqtt.connected()) return;
-  if (mqtt.publish(topico("amb").c_str(), json)) publicadas++;
+  if (mqtt.publish(topico("amb").c_str(), json.c_str())) publicadas++;
   else                                           falhasPublicacao++;
 }
 
@@ -805,6 +840,8 @@ void iniciarPortalConfig() {
 
   servidor.on("/", rotaConfigRaiz);
   servidor.on("/salvar", HTTP_POST, rotaConfigSalvar);
+  servidor.on("/painel", rotaRaiz);
+  servidor.on("/dados", rotaDados);
   servidor.onNotFound(rotaConfigNaoEncontrada);
   servidor.begin();
 
@@ -918,6 +955,17 @@ static const char PAGINA[] PROGMEM = R"HTML(<!DOCTYPE html>
       <div class="rotulo">Umidade</div>
       <div class="valor" id="vu">--<span>%</span></div>
       <div class="extremos" id="eu">&nbsp;</div>
+    </div>
+  </div>
+
+  <div class="cartao">
+    <div class="rotulo">Qualidade do ar · ENS160</div>
+    <div class="extremos" id="arEstado">aguardando sensor</div>
+    <div class="gps-grade">
+      <div>eCO₂ estimado<b id="eco2">-- ppm</b></div>
+      <div>TVOC<b id="tvoc">-- ppb</b></div>
+      <div>AQI-UBA<b id="aqi">-- / 5</b></div>
+      <div>AHT21<b id="aht21">--</b></div>
     </div>
   </div>
 
@@ -1064,6 +1112,16 @@ async function atualizar() {
   try {
     const r = await fetch('/dados', { cache: 'no-store' });
     const d = await r.json();
+    const estadosAr = { normal: 'Leitura normal', aquecimento: 'Aquecendo',
+      inicializando: 'Inicializando', ausente: 'Sensor ausente', erro: 'Sem leitura' };
+    document.getElementById('arEstado').textContent =
+      (estadosAr[d.ens160_estado] || 'Aguardando leitura') +
+      (d.ens160_valido && !d.ens160_compensado ? ' · sem compensação do AHT21' : '');
+    document.getElementById('eco2').textContent = (d.ens160_eco2 ?? '--') + ' ppm';
+    document.getElementById('tvoc').textContent = (d.ens160_tvoc ?? '--') + ' ppb';
+    document.getElementById('aqi').textContent = (d.ens160_aqi ?? '--') + ' / 5';
+    document.getElementById('aht21').textContent =
+      (d.aht21_temp ?? '--') + ' °C / ' + (d.aht21_umid ?? '--') + ' %';
     if (!d.ok) { estado(false, 'sensor sem resposta'); }
     else {
       document.getElementById('vt').innerHTML = fmt(d.t, 1) + '<span>&deg;C</span>';
@@ -1137,7 +1195,11 @@ void rotaDados() {
            (unsigned long)millis(), WiFi.RSSI(),
            (unsigned long)totalLeituras, (unsigned long)totalFalhas);
   servidor.sendHeader("Cache-Control", "no-store");
-  servidor.send(200, "application/json", json);
+  String resposta(json);
+  resposta.remove(resposta.length() - 1);
+  resposta += "," + qualidadeArJson();
+  resposta += "," + bateria.json() + "}";
+  servidor.send(200, "application/json", resposta);
 }
 
 void rotaEsquecerRede() {
@@ -1163,10 +1225,6 @@ void iniciarPainel() {
   if (MDNS.begin("estacao")) {
     Serial.println(F("mDNS ativo: http://estacao.local"));
   }
-
-  sensor.iniciar(BAUD_SENSOR, PINO_RX, PINO_TX);  // abre a UART e o pino DE, compartilhados
-  lerAmbiente();
-  lerGps();
 
   if (mqttLigado()) {
     // O setServer fica no conectarMqtt(), depois do mDNS resolver o endereco.
@@ -1206,9 +1264,18 @@ void setup() {
   BleEstacao::iniciar(DEVICE_ID);
   BleEstacao::publicarCfg(configJson());
 
+  // A aquisicao tambem funciona quando so existe a conexao Bluetooth.
+  sensor.iniciar(BAUD_SENSOR, PINO_RX, PINO_TX);
+  Wire.begin(PINO_SDA, PINO_SCL);
+  Wire.setClock(100000);
+  Wire.setTimeOut(25);
   Serial.println(F("GY-302: iniciando BH1750..."));
   bh1750Disponivel = iniciarBh1750();
   Serial.println(bh1750Disponivel ? F("  respondeu.") : F("  sem resposta - seguindo sem lux."));
+  qualidadeAr.iniciar(Wire);
+  bateria.iniciar(Wire);
+  Serial.println(F("ENS160 + AHT21: aquisicao iniciada em SDA21/SCL22."));
+  Serial.println(F("eCO2 e estimado. Leituras em aquecimento sao provisorias."));
 
   prefs.begin("wifi", false);
   String ssidSalvo  = prefs.getString("ssid", "");
@@ -1235,17 +1302,12 @@ void loop() {
   aplicarConfigPendente();
   aplicarLocalizacaoPendente();
 
-  if (modoConfig) {
-    dns.processNextRequest();
-    servidor.handleClient();
-    return;
-  }
-
+  if (modoConfig) dns.processNextRequest();
   servidor.handleClient();
   amostrarSom();  // barato (1 analogRead por volta) - ver o comentario na definicao
 
   // Reconexao do MQTT sem bloquear a leitura dos sensores: tenta a cada 5 s.
-  if (mqttLigado()) {
+  if (!modoConfig && WiFi.status() == WL_CONNECTED && mqttLigado()) {
     if (mqtt.connected()) {
       mqtt.loop();
     } else {
@@ -1276,6 +1338,11 @@ void loop() {
     slot = (slot + 1) % SLOTS_CICLO;
   }
 
+  // Depois das operacoes de rede/Modbus: expira o cache antes de publicar,
+  // mesmo se uma tentativa de reconexao tiver demorado.
+  qualidadeAr.atualizar(millis());
+  bateria.atualizar(millis());
+
   // Publicacao e relato, uma vez por segundo.
   static uint32_t proximaPublicacao = 0;
   if (millis() >= proximaPublicacao) {
@@ -1296,12 +1363,41 @@ void loop() {
                posValida ? "true" : "false",
                (posValida && pos.temFix()) ? "true" : "false",
                posValida ? pos.satelites : 0);
-      BleEstacao::publicarStatus(st);
+      // A bateria entra no status, e nao no `amb`: ela tem de chegar ao app
+      // mesmo com o ambiente desligado na configuracao.
+      String status(st);
+      status.remove(status.length() - 1);
+      status += "," + bateria.json() + "}";
+      BleEstacao::publicarStatus(status);
     }
 
     publicarPosicao();
     publicarImu();
     publicarAmbiente();
+
+    const QualidadeArLeitura &ar = qualidadeAr.leitura();
+    Serial.printf("   ENS160: %s", QualidadeAr::nomeEstado(ar.estado));
+    if (ar.temAmostra) {
+      Serial.printf(" | eCO2 estimado=%u ppm TVOC=%u ppb AQI=%u/5%s",
+                    ar.eco2Ppm, ar.tvocPpb, ar.aqi,
+                    ar.valida ? "" : " (provisorio)");
+    }
+    Serial.println();
+    if (ar.ahtValido) {
+      Serial.printf("   AHT21: %.1f C | %.1f %% UR | compensacao %s\n",
+                    ar.temperaturaC, ar.umidadeRH, ar.compensado ? "ok" : "pendente");
+    } else {
+      Serial.println(F("   AHT21: sem leitura"));
+    }
+
+    const BateriaLeitura &bat = bateria.leitura();
+    if (bat.valida) {
+      Serial.printf("   bateria: %.1f %% | %.3f V", bat.porcentagem, bat.tensaoV);
+      if (isfinite(bat.taxaPctH)) Serial.printf(" | %.1f %%/h", bat.taxaPctH);
+      Serial.println();
+    } else {
+      Serial.println(F("   bateria: MAX17048 sem resposta (0x36)"));
+    }
 
     Serial.print(leituraValida ? F("amb ok ") : F("amb -- "));
     Serial.print(F(" T="));

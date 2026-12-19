@@ -56,100 +56,121 @@ class _TelaMapaState extends State<TelaMapa> {
   Widget build(BuildContext context) {
     final ble = widget.ble;
     final la = ble.telLat, lo = ble.telLon;
-    final fraco = Theme.of(context).colorScheme.outline;
+    final fraco = Theme.of(context).colorScheme.onSurfaceVariant;
 
     if (la == null || lo == null) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(32),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(Icons.my_location, size: 48, color: fraco),
-            const SizedBox(height: 14),
-            Text(ble.gps.mensagem,
-                textAlign: TextAlign.center, style: TextStyle(color: fraco)),
-            const SizedBox(height: 8),
-            Text(
-              'Aguardando o GPS do telefone.\n'
-              'Confira se a localizacao esta ligada e a permissao concedida.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: fraco),
-            ),
-          ]),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.my_location, size: 48, color: fraco),
+              const SizedBox(height: 14),
+              Text(
+                ble.gps.mensagem,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: fraco),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Aguardando o GPS do telefone.\n'
+                'Confira se a localizacao esta ligada e a permissao concedida.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12, color: fraco),
+              ),
+            ],
+          ),
         ),
       );
     }
 
     final aqui = LatLng(la, lo);
-    final trilha =
-        ble.trilha.map((p) => LatLng(p[0], p[1])).toList(growable: false);
+    final trilha = ble.trilha
+        .map((p) => LatLng(p[0], p[1]))
+        .toList(growable: false);
 
-    return Stack(children: [
-      FlutterMap(
-        mapController: _mapa,
-        options: MapOptions(
-          initialCenter: aqui,
-          initialZoom: 17,
-          onPositionChanged: (pos, gesto) {
-            if (gesto && _seguir) setState(() => _seguir = false);
-          },
-        ),
-        children: [
-          TileLayer(
-            urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-            userAgentPackageName: 'br.estacao.estacao_movel',
-            maxNativeZoom: 19,
-          ),
-          // Area do plano ativo, se tiver - por baixo da trilha e da posicao,
-          // so um guia de fundo ("e por aqui").
-          if (widget.planos?.selecionado != null)
-            AreaPlanoOverlay(tracos: widget.planos!.selecionado!.tracos),
-          if (trilha.length > 1)
-            PolylineLayer(polylines: [
-              Polyline(points: trilha, strokeWidth: 4, color: const Color(0xFF3FB950)),
-            ]),
-          MarkerLayer(markers: [
-            Marker(
-              point: aqui,
-              width: 26,
-              height: 26,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: const Color(0xFF3FB950),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 3),
-                  boxShadow: const [
-                    BoxShadow(color: Color(0x883FB950), blurRadius: 8, spreadRadius: 2)
-                  ],
-                ),
-              ),
-            ),
-          ]),
-        ],
-      ),
-      Positioned(
-        bottom: 2,
-        right: 4,
-        child: Container(
-          color: const Color(0x99000000),
-          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-          child: const Text('© OpenStreetMap',
-              style: TextStyle(fontSize: 9, color: Colors.white70)),
-        ),
-      ),
-      Positioned(top: 12, left: 12, child: _Resumo(ble: ble)),
-      if (!_seguir)
-        Positioned(
-          bottom: 16,
-          right: 12,
-          child: FloatingActionButton.small(
-            onPressed: () {
-              setState(() => _seguir = true);
-              _mapa.move(aqui, _mapa.camera.zoom);
+    return Stack(
+      children: [
+        FlutterMap(
+          mapController: _mapa,
+          options: MapOptions(
+            initialCenter: aqui,
+            initialZoom: 17,
+            maxZoom: 22,
+            onPositionChanged: (pos, gesto) {
+              if (gesto && _seguir) setState(() => _seguir = false);
             },
-            child: const Icon(Icons.my_location),
+          ),
+          children: [
+            TileLayer(
+              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+              userAgentPackageName: 'br.estacao.estacao_movel',
+              maxNativeZoom: 19,
+              maxZoom: 22,
+            ),
+            // Area do plano ativo, se tiver - por baixo da trilha e da posicao,
+            // so um guia de fundo ("e por aqui").
+            if (widget.planos?.selecionado != null)
+              AreaPlanoOverlay(tracos: widget.planos!.selecionado!.tracos),
+            if (trilha.length > 1)
+              PolylineLayer(
+                polylines: [
+                  Polyline(
+                    points: trilha,
+                    strokeWidth: 4,
+                    color: const Color(0xFF2E4E8C),
+                  ),
+                ],
+              ),
+            MarkerLayer(
+              markers: [
+                Marker(
+                  point: aqui,
+                  width: 26,
+                  height: 26,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF7C948),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: const Color(0xFF122B5C),
+                        width: 3,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+        Positioned(
+          bottom: 2,
+          right: 4,
+          child: Container(
+            color: Theme.of(context).colorScheme.surface,
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+            child: Text(
+              '© OpenStreetMap',
+              style: TextStyle(fontSize: 9, color: fraco),
+            ),
           ),
         ),
-    ]);
+        Positioned(top: 12, left: 12, child: _Resumo(ble: ble)),
+        if (!_seguir)
+          Positioned(
+            bottom: 16,
+            right: 12,
+            child: FloatingActionButton.small(
+              onPressed: () {
+                setState(() => _seguir = true);
+                _mapa.move(aqui, _mapa.camera.zoom);
+              },
+              child: const Icon(Icons.my_location),
+            ),
+          ),
+      ],
+    );
   }
 }
 
@@ -159,46 +180,75 @@ class _Resumo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cores = Theme.of(context).colorScheme;
     final prec = ble.precisaoM;
     final a = ble.ambiente;
     final gravando = ble.gravador.gravando;
-    Widget linha(String r, String v, [Color? cor]) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 2),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Text('$r ',
-                style: const TextStyle(fontSize: 10, color: Color(0xFF8B949E))),
-            Text(v,
-                style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    fontFamily: 'monospace',
-                    color: cor ?? Colors.white)),
-          ]),
-        );
+    Widget linha(String r, String v) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            '$r ',
+            style: TextStyle(fontSize: 11, color: cores.onSurfaceVariant),
+          ),
+          Text(
+            v,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              fontFamily: 'SpaceMono',
+              color: cores.onSurface,
+            ),
+          ),
+        ],
+      ),
+    );
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xE6141B22),
+        color: cores.surface,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFF232D38)),
+        border: Border.all(color: cores.outlineVariant),
       ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(gravando ? Icons.fiber_manual_record : Icons.circle_outlined,
-              size: 10,
-              color: gravando ? const Color(0xFFE04B4B) : const Color(0xFF7D8794)),
-          const SizedBox(width: 6),
-          Text(gravando ? 'gravando trajetoria' : 'nao gravando',
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-        ]),
-        const SizedBox(height: 6),
-        linha('precisao GPS', prec == null ? '--' : '±${prec.toStringAsFixed(0)} m'),
-        linha('temperatura',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                gravando ? Icons.fiber_manual_record : Icons.circle_outlined,
+                size: 10,
+                color: gravando ? cores.error : cores.onSurfaceVariant,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                gravando ? 'Gravando trajetória' : 'Sem gravação',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          linha(
+            'Precisão GPS',
+            prec == null ? '--' : '±${prec.toStringAsFixed(0)} m',
+          ),
+          linha(
+            'Temperatura',
             a == null ? '--' : '${a.temperatura.toStringAsFixed(1)} °C',
-            const Color(0xFFFF7A5E)),
-        linha('umidade', a == null ? '--' : '${a.umidade.toStringAsFixed(0)} %'),
-        linha('pontos', '${ble.trilha.length}'),
-      ]),
+          ),
+          linha(
+            'Umidade',
+            a == null ? '--' : '${a.umidade.toStringAsFixed(0)} %',
+          ),
+          linha('Pontos', '${ble.trilha.length}'),
+        ],
+      ),
     );
   }
 }

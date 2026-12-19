@@ -17,10 +17,8 @@ Os drivers ainda usados pelo firmware principal foram preservados.
 
 O aplicativo e a base implementam gravação e sincronização. A V1 ainda exige
 integração de software e validação física. O `painel_wifi.ino` executa rotinas da
-bancada anterior: WTGAHRS3, KY-013 e KY-038 continuam ativos por padrão. Não há
-leitura ou publicação de ENS160+AHT21 nesse sketch; ela existe somente no teste
-separado. A lista acima identifica a montagem pretendida, não todos os recursos
-já integrados.
+bancada anterior: WTGAHRS3, KY-013 e KY-038 continuam ativos por padrão. Desde **14/10/2026**, o ENS160+AHT21 também é lido no firmware principal,
+com publicação por BLE, MQTT e `/dados`. As rotinas legadas permanecem no sketch.
 
 ### Hardware e conexões previstos
 
@@ -31,6 +29,7 @@ já integrados.
 | KY-028 | 3V3 e GND; AO → GPIO35; DO sem ligação |
 | ENS160 + AHT21 | 3V3 e GND; SDA → GPIO21; SCL → GPIO22; ENS160 em `0x52` ou `0x53`, AHT21 em `0x38` |
 | Sensor ambiental RS485 | A/B → conversor RS485/TTL; endereço Modbus `0x01`, 9600 baud, 8N1 |
+| MAX17048 (medidor de carga, opcional) | 3V3 e GND; SDA → GPIO21; SCL → GPIO22 (I²C `0x36`); CELL+/CELL− direto nos polos da 18650 do Wemos Battery Shield |
 | Conversor RS485 / TTL V2 automático | entrada TXD ← GPIO17; saída RXD → GPIO16; alimentação de 5 V e GND comum, conforme o [módulo documentado](../hardware/skylog/documentacao/conversor-rs485.md) |
 
 ```text
@@ -148,10 +147,10 @@ não está implementado — ver `docs/04-telemetria.md`.
 
 O escalonador distribui as leituras Modbus em slots, e o servidor entrega o
 último valor em cache. As transações incluem esperas e timeout; portanto não há
-garantia de `loop()` sem bloqueio. No modo de configuração Wi-Fi, BLE anuncia,
-mas o `loop()` retorna antes da aquisição/publicação e a UART só é iniciada por
-`iniciarPainel()`. A coleta ambiental após arrancar sem rede salva/disponível
-precisa ser corrigida e validada; ligar BLE sozinho não resolve essa condição.
+garantia de `loop()` sem bloqueio. A aquisição e a publicação BLE também rodam no modo de configuração Wi-Fi.
+A ausência de resposta do RS485 não impede o envio dos demais sensores;
+temperatura e umidade RS485 ficam `null` nesse caso. No portal, `/painel`
+e `/dados` permitem acompanhar o sensor sem configurar uma rede.
 
 Ajuste rede e senha no topo de
 [`painel_wifi.ino`](painel_wifi/painel_wifi.ino) — a senha precisa ter no mínimo
@@ -298,6 +297,44 @@ O Modbus RTU (função 0x03, CRC16) está implementado no próprio driver. O
 `painel_wifi` precisa de uma biblioteca externa: **PubSubClient**, pelo
 Gerenciador de Bibliotecas. O BLE já vem no core da Espressif.
 
+### Testar ENS160 + AHT21 no firmware principal
+
+O driver `painel_wifi/qualidade_ar.h/.cpp` usa o `Wire` do ESP32 e compartilha
+GPIO21 (SDA) / GPIO22 (SCL) com o BH1750. Ele procura o ENS160 em `0x53` e
+`0x52`, e o AHT21 em `0x38`; não precisa instalar bibliotecas adicionais.
+Use a alimentação indicada no próprio módulo e níveis I²C de 3,3 V.
+
+1. Conecte o módulo com a placa desligada e grave `painel_wifi` com a partição
+   **Huge APP**. Abra o monitor serial a **115200 baud**.
+2. A saída identifica `ausente`, `aquecimento`, `inicializando`, `normal` ou
+   `erro`, além de eCO₂ estimado (ppm), TVOC (ppb) e AQI-UBA (1–5).
+3. No aplicativo, selecione **Qualidade do ar (ENS160)** e, se desejar,
+   **Temperatura e umidade (AHT21)** antes de iniciar a coleta.
+
+O ENS160 sinaliza aquecimento de cerca de 3 minutos e inicialização de até
+cerca de 1 hora. Use o estado informado pelo sensor, sem presumir prontidão
+pelo tempo decorrido. A serial mostra medidas provisórias identificadas;
+BLE, MQTT e `/dados` enviam as três medidas como `null` enquanto não são
+válidas. Leituras param de valer após 5 s sem atualização ou imediatamente
+em erro. O AHT21 tem validade independente e atualiza a compensação de
+umidade/temperatura do ENS160.
+
+O pacote `amb` acrescenta `ens160_eco2`, `ens160_tvoc`, `ens160_aqi`,
+`ens160_estado`, `ens160_valido`, `ens160_compensado`, `aht21_temp` e
+`aht21_umid`. A seleção no app e as camadas da base distinguem esses sensores
+do ambiental RS485. eCO₂ continua sendo uma **estimativa**, não uma leitura
+direta de CO₂.
+
+O teste do driver com barramento simulado pode ser executado a partir da raiz:
+
+```bash
+g++ -std=c++11 -Wall -Wextra -Werror -I tests/firmware/fakes -I firmware/painel_wifi tests/firmware/test_qualidade_ar.cpp firmware/painel_wifi/qualidade_ar.cpp -o /tmp/test_qualidade_ar
+/tmp/test_qualidade_ar
+```
+
+Ele cobre estados, faixas, expiração, recuperação, CRC, prazo de conversão e
+transbordamento de `millis()`. A comunicação física deve ser conferida na serial.
+
 ### O esquema de partição não é opcional no `painel_wifi`
 
 Medido com `arduino-cli` no core esp32 3.3.11:
@@ -333,9 +370,9 @@ arduino-cli compile --fqbn esp32:esp32:esp32:PartitionScheme=huge_app firmware/p
 - [x] Portal de configuração Wi-Fi com credenciais em `Preferences` e
       retorno ao portal quando a conexão falha.
 - [x] Aplicativo, site e sistema de coleta/sincronização funcionais.
-- [ ] Integrar ENS160+AHT21 no `painel_wifi` e nos consumidores BLE/app/base.
+- [x] Integrar ENS160+AHT21 no `painel_wifi` e nos consumidores BLE/app/base.
 - [ ] Alinhar o controle automático RS485 (`PINO_DE = -1`) e os sensores ativos.
-- [ ] Permitir aquisição/publicação no arranque sem rede Wi-Fi configurada.
+- [x] Permitir aquisição/publicação BLE no arranque sem rede Wi-Fi configurada.
 - [ ] Finalizar e usinar a PCB na CNC, conferir o conversor RS485 e validar a
       montagem completa com os quatro módulos externos.
 - [ ] Projetar e imprimir a caixa depois de fixadas as dimensões da placa e
@@ -356,3 +393,15 @@ e de [`../src/wtgahrs3.py`](../src/wtgahrs3.py). O ponto mais importante: a
 **fórmula de latitude/longitude do manual oficial está errada no hemisfério
 sul/oeste**. A correção (usar `floor` na parte de graus) está replicada em
 `ddmmParaGraus()` — não "simplificar" aquilo achando que é bug.
+
+
+## Nível da bateria (MAX17048)
+
+Adicionado em **01/11/2026**. O driver fica em `painel_wifi/bateria.h/.cpp` e
+não exige bibliotecas externas. O módulo lê a célula a cada 5 s e informa
+`bat_pct` (0–100 %), `bat_v` (V da célula) e `bat_taxa` (%/h; negativa ao
+descarregar) no `status` do BLE e na rota `/dados`. O aplicativo mostra a carga
+no início, junto da conexão da estação, e destaca a bateria baixa abaixo de 15 %.
+Sem o módulo, os campos saem como `null` e o restante do firmware segue normal.
+O GND do MAX17048 deve ser comum ao do ESP32. Logo após conectar a célula, a
+estimativa pode levar alguns minutos para se estabilizar.

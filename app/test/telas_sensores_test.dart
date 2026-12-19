@@ -10,6 +10,7 @@ import 'package:estacao_movel/gps/gps_telefone.dart';
 import 'package:estacao_movel/modelo/sensores.dart';
 import 'package:estacao_movel/telas/tela_painel.dart';
 import 'package:estacao_movel/telas/tela_sensores.dart';
+import 'package:estacao_movel/tema/tema_skylog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -102,13 +103,7 @@ class _Gps extends GpsTelefone {
 }
 
 Widget _app(Widget tela, {double fonte = 1}) => MaterialApp(
-  theme: ThemeData(
-    useMaterial3: true,
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: const Color(0xFF2F9E57),
-      brightness: Brightness.dark,
-    ),
-  ),
+  theme: TemaSkyLog.claro,
   builder: (context, child) => MediaQuery(
     data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(fonte)),
     child: child!,
@@ -198,8 +193,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Skylog'), findsOneWidget);
-    expect(find.text('Prepare sua coleta'), findsOneWidget);
+    expect(find.text('SkyLog'), findsOneWidget);
+    expect(find.text('Nova coleta'), findsOneWidget);
     expect(find.text('Luminosidade'), findsOneWidget);
     expect(find.text('1234 lx'), findsNothing);
     await _revelar(tester, find.text('Selecionar sensores'));
@@ -278,7 +273,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('durante a coleta os sete seletores ficam bloqueados', (
+  testWidgets('durante a coleta todos os seletores ficam bloqueados', (
     tester,
   ) async {
     _telefone(tester);
@@ -311,6 +306,21 @@ void main() {
   ) async {
     _telefone(tester, tamanho: const Size(360, 800));
     await preparar();
+    ble.estado = EstadoLigacao.ligado;
+    ble.processarPacote(
+      Contrato.amb,
+      utf8.encode(
+        jsonEncode({
+          'ens160_eco2': 65000,
+          'ens160_tvoc': 65000,
+          'ens160_aqi': 5,
+          'ens160_estado': 'normal',
+          'ens160_valido': true,
+          'aht21_temp': 24.5,
+          'aht21_umid': 50,
+        }),
+      ),
+    );
     // Inclui os títulos longos, as ações de teste e todos os estados pendentes.
     for (final id in SensorId.values) {
       await central.alterar(id, true);

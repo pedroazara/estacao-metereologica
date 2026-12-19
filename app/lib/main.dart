@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'ble/estacao_ble.dart';
 import 'coleta/central_sensores.dart';
@@ -13,6 +14,7 @@ import 'telas/tela_painel.dart';
 import 'telas/tela_planos.dart';
 import 'telas/tela_sessoes.dart';
 import 'telas/tela_sensores.dart';
+import 'tema/tema_skylog.dart';
 
 void main() => runApp(const AppEstacao());
 
@@ -49,6 +51,8 @@ class _AppEstacaoState extends State<AppEstacao> with WidgetsBindingObserver {
         state == AppLifecycleState.hidden ||
         state == AppLifecycleState.detached) {
       unawaited(_central.suspender());
+    } else if (state == AppLifecycleState.resumed) {
+      unawaited(_base.agora());
     }
   }
 
@@ -64,25 +68,36 @@ class _AppEstacaoState extends State<AppEstacao> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _ble.removeListener(_coordenarBase);
+    _planos.dispose();
     _central.dispose();
     _ble.dispose();
     _base.dispose();
-    _planos.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Skylog',
+      title: 'SkyLog',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF2F9E57),
-          brightness: Brightness.dark,
-        ),
-      ),
+      theme: TemaSkyLog.claro,
+      darkTheme: TemaSkyLog.escuro,
+      themeMode: ThemeMode.system,
+      builder: (context, child) {
+        final tema = Theme.of(context);
+        final icones = tema.brightness == Brightness.dark
+            ? Brightness.light
+            : Brightness.dark;
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            statusBarIconBrightness: icones,
+            systemNavigationBarColor: tema.colorScheme.surface,
+            systemNavigationBarIconBrightness: icones,
+          ),
+          child: child!,
+        );
+      },
       home: Casca(ble: _ble, central: _central, planos: _planos),
     );
   }
@@ -134,6 +149,7 @@ class _CascaState extends State<Casca> {
     final telas = [
       TelaPainel(
         central: widget.central,
+        base: widget.planos.base,
         abrirSensores: () => setState(() => _aba = 1),
         abrirSessoes: () => setState(() => _aba = 4),
         abrirMapa: () => setState(() => _aba = 2),
@@ -145,41 +161,44 @@ class _CascaState extends State<Casca> {
       ),
       TelaMapa(ble: widget.ble, planos: widget.planos),
       TelaPlanos(planos: widget.planos),
-      const TelaSessoes(),
+      TelaSessoes(base: widget.planos.base),
     ];
 
     return Scaffold(
       body: SafeArea(child: telas[_aba]),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _aba,
-        onDestinationSelected: (i) => setState(() => _aba = i),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Início',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.sensors_outlined),
-            selectedIcon: Icon(Icons.sensors),
-            label: 'Sensores',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.map_outlined),
-            selectedIcon: Icon(Icons.map),
-            label: 'Mapa',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.pin_drop_outlined),
-            selectedIcon: Icon(Icons.pin_drop),
-            label: 'Planos',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.folder_outlined),
-            selectedIcon: Icon(Icons.folder),
-            label: 'Coletas',
-          ),
-        ],
+      bottomNavigationBar: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.2,
+        child: NavigationBar(
+          selectedIndex: _aba,
+          onDestinationSelected: (i) => setState(() => _aba = i),
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home),
+              label: 'Início',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.sensors_outlined),
+              selectedIcon: Icon(Icons.sensors),
+              label: 'Sensores',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.map_outlined),
+              selectedIcon: Icon(Icons.map),
+              label: 'Mapa',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.pin_drop_outlined),
+              selectedIcon: Icon(Icons.pin_drop),
+              label: 'Planos',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.folder_outlined),
+              selectedIcon: Icon(Icons.folder),
+              label: 'Coletas',
+            ),
+          ],
+        ),
       ),
     );
   }

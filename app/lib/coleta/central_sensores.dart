@@ -169,6 +169,12 @@ class CentralSensores extends ChangeNotifier {
         'Ligue a estação e aproxime o celular para receber este sensor.',
       );
     }
+    if (ble.config?.amb == false) {
+      return resultado(
+        'Envio desativado',
+        'Ative Enviar sensores da estação nos ajustes para receber as leituras.',
+      );
+    }
     final prazo = Duration(
       milliseconds: math.max(5000, (ble.config?.pubMs ?? 1000) * 3),
     );
@@ -183,6 +189,32 @@ class CentralSensores extends ChangeNotifier {
       );
     }
     if (!id.camposAmbiente.every(ble.camposAmbienteValidos.contains)) {
+      if (id == SensorId.qualidadeArEns160) {
+        final (estado, detalhe) = switch (ble.ambiente?.estadoEns160) {
+          'aquecimento' => (
+            'Aquecendo',
+            'Aguarde o aquecimento do ENS160, cerca de 3 minutos.',
+          ),
+          'inicializando' => (
+            'Inicializando',
+            'O ENS160 está no condicionamento inicial, que pode levar até 1 hora.',
+          ),
+          'ausente' => (
+            'Sensor não encontrado',
+            'Confira a alimentação e os fios SDA e SCL do ENS160.',
+          ),
+          'erro' => (
+            'Falha na leitura',
+            'Confira a conexão do ENS160 à estação.',
+          ),
+          _ => ('Sem leitura válida', 'Aguarde uma leitura válida do ENS160.'),
+        };
+        return resultado(
+          estado,
+          detalhe,
+          atualizado: ble.ultimaLeituraAmbiente,
+        );
+      }
       return resultado(
         'Sem leitura válida',
         'O último envio não trouxe todos os valores deste sensor.',
@@ -193,6 +225,10 @@ class CentralSensores extends ChangeNotifier {
     final valor = switch (id) {
       SensorId.ambienteRs485 =>
         '${_numero(a.temperatura)} °C · ${_numero(a.umidade)} %',
+      SensorId.qualidadeArEns160 =>
+        'eCO₂ ${a.eco2!.toStringAsFixed(0)} ppm · TVOC ${a.tvoc!.toStringAsFixed(0)} ppb · AQI ${a.aqi!.toStringAsFixed(0)}/5',
+      SensorId.ambienteAht21 =>
+        '${_numero(a.temperaturaAht21!)} °C · ${_numero(a.umidadeAht21!)} %',
       SensorId.luminosidadeGy302 => '${a.luminosidade.toStringAsFixed(0)} lx',
       SensorId.temperaturaKy028 => '${_numero(a.temperaturaAux28)} °C',
       SensorId.temperaturaKy013 => '${_numero(a.temperaturaAux13)} °C',
@@ -201,7 +237,11 @@ class CentralSensores extends ChangeNotifier {
     };
     return resultado(
       'Recebendo dados',
-      'Última leitura recebida da estação.',
+      id == SensorId.qualidadeArEns160
+          ? (a.ens160Compensado == false
+                ? 'eCO₂ estimado. Sem compensação do AHT21.'
+                : 'eCO₂ estimado; não é uma medição direta de CO₂.')
+          : 'Última leitura recebida da estação.',
       pronto: true,
       valor: valor,
       atualizado: ble.ultimaLeituraAmbiente,

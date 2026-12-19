@@ -19,7 +19,135 @@ serve, como preparar e o que ela não aguenta.
 
 ---
 
-## Operação atual conferida em 10/10/2026
+## Painel multicamadas — 14/10/2026
+
+O painel de sessões e planejamento passa a trabalhar com **uma camada por
+grandeza e origem**. Temperatura do RS485 e temperatura do KY-028, por exemplo,
+possuem nuvens, escalas e estatísticas próprias. O mesmo conjunto de camadas
+acompanha os pontos quando eles são consultados dentro de uma área planejada.
+
+### Operação
+
+Na raiz do projeto, inicie a base com:
+
+```bash
+python3 src/servidor_telemetria.py --porta 8771
+```
+
+Abra `http://raspberrypi.local:8771/` na mesma rede, ou use o IP da base.
+Em **Sessões**, escolha uma coleta e a camada em foco; os controles de
+visibilidade permitem comparar mais de uma camada no mapa. Em **Planejamento**,
+escolha uma área salva para consultar suas medições, ou desenhe uma nova área
+com o pincel, salve-a e ative-a para o dispositivo correspondente. A ativação
+mantém um plano por dispositivo disponível para o aplicativo.
+
+O servidor usa Python e SQLite da biblioteca padrão, sem MQTT ou Kalman.
+Os arquivos da interface ficam em `src/web/`; essa pasta deve acompanhar os
+módulos Python ao atualizar o Raspberry. O mapa utiliza Leaflet e cartografia
+online. Receber as sessões pela rede local não depende de um broker.
+
+### Interface e implantação
+
+A interface usa a identidade SkyLog (símbolo em S, azul e amarelo, Space Mono),
+sem os cartões de indicadores superiores. A lista de sessões, o mapa e as
+camadas ocupam a área principal. Pincel, borracha, mover e desfazer ficam no
+editor de áreas. CSV exporta as coordenadas e todas as camadas da seleção.
+O zoom chega ao nível 22; acima do nível 19, amplia a cartografia disponível.
+
+Leaflet 1.9.4, fontes e SVGs são servidos localmente por `src/web/assets/`.
+Somente os tiles do OpenStreetMap exigem internet. Licenças e origem dos
+recursos estão junto dos arquivos.
+
+Atualização implantada no Raspberry em **14/10/2026**: serviço `telemetria`
+ativo, integridade SQLite conferida, 12 arquivos brutos e 5 planos preservados.
+Backup anterior: `/home/pedro/estacao/backups/painel-20261014-113840/`.
+As 11 sessões existentes foram mantidas e um JSONL que ainda não constava no
+banco passou a aparecer. Um bruto antigo vazio/ilegível conservou seu derivado.
+Nenhum conjunto sintético de teste foi enviado ao Raspberry.
+
+Validação: 24 testes Python, 11 testes JavaScript e inspeção no navegador
+(criação/ativação de área, cobertura, camadas, zoom e largura de celular).
+
+### Seleção e unidades
+
+A escolha efetiva dos sensores é feita no **aplicativo do celular**, que recebe
+as leituras do ESP32 por Bluetooth. O primeiro registro JSONL da coleta tem
+`src=selecao` e `m.sensores`, com a seleção fixa durante aquela sessão.
+O painel usa esses metadados; não altera a configuração de aquisição do ESP32.
+Para arquivos antigos sem seleção registrada, identifica as camadas pelos
+campos que realmente existem.
+
+| Sensor selecionado no app | Camadas no painel | Unidade |
+|---|---|---|
+| `gpsCelular` | Velocidade, precisão horizontal e rumo | km/h, m e graus |
+| `somCelular` | Nível digital e nível sonoro estimado com calibração | dBFS e dB SPL estimado |
+| `ambienteRs485` | Temperatura e umidade do RS485 | °C e % |
+| `luminosidadeGy302` | Luminosidade | lx |
+| `temperaturaKy028` | Temperatura auxiliar KY-028 | °C |
+| `temperaturaKy013` | Temperatura auxiliar KY-013, compatibilidade legada | °C |
+| `ruidoKy038` | Ruído estimado KY-038, compatibilidade legada | dB estimados |
+
+O som do celular alimenta suas próprias camadas. **dBFS é nível digital**;
+o valor em dB SPL é uma estimativa que exige `calibrado=true` e leitura válida.
+Ele não é combinado com o KY-038. Silêncio digital não vira zero acústico;
+os metadados conservam os indicadores de silêncio, saturação, ajuste e janela
+de captura. A média exibida resume aritmeticamente os valores da camada e não
+representa um cálculo de Leq. Nenhum áudio é armazenado.
+
+**ENS160+AHT21 continua pendente no firmware principal e no aplicativo.**
+O catálogo da base já distingue os campos explícitos `ens160_eco2`,
+`ens160_tvoc`, `ens160_aqi`, `aht21_temp` e `aht21_umid`, para futura integração.
+Isso não indica que esses módulos estejam transmitindo: sem seleção ou dados,
+não há camadas medidas desses sensores. `temp` e `umid` permanecem associados
+ao RS485. O eCO₂ previsto é estimado em ppm, TVOC em ppb e AQI UBA usa a escala
+de 1 a 5.
+
+### Associação com GPS e dados ausentes
+
+Cada ponto é um fix do telefone e conserva apenas as últimas leituras
+anteriores, com até **5 segundos** de idade. O processador ordena os registros
+por `ts_app`, que é o horário de chegada ao aplicativo; não é um novo carimbo
+do sensor. Arquivos sem indicação de fuso são interpretados como
+`America/Sao_Paulo`. As coordenadas não passam por Kalman.
+
+Valores ausentes ou inválidos não viram zero, e `lux=-1` do protocolo legado
+não é iluminação válida. Zero lux e zero de temperatura continuam válidos.
+Como o aplicativo permite intervalos ambientais maiores que 5 segundos,
+essas configurações podem deixar intervalos sem pontos coloridos na camada:
+a base não mantém indefinidamente a última leitura.
+
+Uma sessão sem GPS conserva seleção, amostras e estatísticas, porém fica sem
+nuvem geográfica. Uma camada selecionada sem leitura pode constar com zero
+amostras; isso não equivale a uma medição de valor zero. As estatísticas dos
+pontos representados e das amostras originais são mantidas separadamente.
+
+### Atualização e compatibilidade
+
+O bruto continua em `data/sincronizadas/` e o derivado em `data/estacao.db`.
+Na partida, a base migra o esquema e reconstrói sessões novas, modificadas ou
+processadas por versão anterior. Antes da reconstrução, cria uma cópia do
+banco existente com sufixo `.backup-<data>-<hora>`. O processador não reescreve
+os JSONL e preserva sessões anteriores se o arquivo estiver ilegível ou vazio.
+Sessões sem o bruto continuam disponíveis pelas colunas legadas do banco.
+
+Para executar a atualização manualmente na raiz:
+
+```bash
+python3 src/processar_sessao.py --reprocessar-pendentes data/sincronizadas
+```
+
+As APIs `/sessao`, `/plano/pontos` e `/sessao/cobertura` incluem valores por
+camada; `/plano/camadas` fornece o catálogo das medições daquela área. Os
+campos ambientais antigos permanecem disponíveis para compatibilidade.
+A identificação do dispositivo preserva nomes como `esp32-01`, mesmo quando
+o aplicativo antigo manda o cabeçalho truncado `esp32`. Planos antigos só têm
+essa identificação corrigida automaticamente quando o destino é inequívoco.
+
+O registro de 10/10/2026 abaixo documenta o comportamento anterior; as
+limitações sobre som e camadas daquele registro foram substituídas por esta
+seção. Os estudos históricos seguintes permanecem preservados.
+
+## Registro da operação conferida em 10/10/2026
 
 Na raiz do projeto:
 

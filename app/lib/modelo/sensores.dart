@@ -8,6 +8,8 @@ enum SensorId {
   gpsCelular,
   somCelular,
   ambienteRs485,
+  qualidadeArEns160,
+  ambienteAht21,
   luminosidadeGy302,
   temperaturaKy028,
   temperaturaKy013,
@@ -19,6 +21,8 @@ extension InformacoesSensor on SensorId {
     SensorId.gpsCelular => 'Localização',
     SensorId.somCelular => 'Som do celular',
     SensorId.ambienteRs485 => 'Temperatura e umidade',
+    SensorId.qualidadeArEns160 => 'Qualidade do ar',
+    SensorId.ambienteAht21 => 'Temperatura e umidade AHT21',
     SensorId.luminosidadeGy302 => 'Luminosidade',
     SensorId.temperaturaKy028 => 'Temperatura auxiliar KY-028',
     SensorId.temperaturaKy013 => 'Temperatura auxiliar KY-013',
@@ -29,6 +33,8 @@ extension InformacoesSensor on SensorId {
     SensorId.gpsCelular => 'GPS do celular',
     SensorId.somCelular => 'Microfone do celular',
     SensorId.ambienteRs485 => 'Estação · RS485',
+    SensorId.qualidadeArEns160 => 'Estação · ENS160',
+    SensorId.ambienteAht21 => 'Estação · AHT21',
     SensorId.luminosidadeGy302 => 'Estação · GY-302',
     SensorId.temperaturaKy028 => 'Estação · KY-028',
     SensorId.temperaturaKy013 => 'Estação · KY-013',
@@ -41,6 +47,9 @@ extension InformacoesSensor on SensorId {
       'Registra níveis sonoros calculados no telefone, sem guardar áudio.',
     SensorId.ambienteRs485 =>
       'Registra temperatura e umidade recebidas da estação por Bluetooth.',
+    SensorId.qualidadeArEns160 => 'Registra eCO₂ estimado, compostos voláteis (TVOC) e índice AQI de 1 a 5.',
+    SensorId.ambienteAht21 =>
+      'Registra temperatura e umidade do módulo de qualidade do ar.',
     SensorId.luminosidadeGy302 =>
       'Registra a iluminação em lux recebida da estação.',
     SensorId.temperaturaKy028 =>
@@ -55,6 +64,12 @@ extension InformacoesSensor on SensorId {
 
   Set<String> get camposAmbiente => switch (this) {
     SensorId.ambienteRs485 => const {'temp', 'umid'},
+    SensorId.qualidadeArEns160 => const {
+      'ens160_eco2',
+      'ens160_tvoc',
+      'ens160_aqi',
+    },
+    SensorId.ambienteAht21 => const {'aht21_temp', 'aht21_umid'},
     SensorId.luminosidadeGy302 => const {'lux'},
     SensorId.temperaturaKy028 => const {'t28'},
     SensorId.temperaturaKy013 => const {'t13'},

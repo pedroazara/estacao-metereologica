@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#163d36">
+  <title>SkyLog · Base de campo</title>
+  <link rel="icon" href="/assets/icone.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/painel.css">
+  <script defer src="/assets/leaflet/leaflet.js"></script>
+  <script defer src="/painel.js"></script>
+</head>
+<body>
+<svg class="svg-defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+  <linearGradient id="skylog-gradient" x1="12" y1="45" x2="34" y2="14" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5C82C4"/><stop offset="1" stop-color="#F7C948"/></linearGradient>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8l10-5Zm-10 9 10 5 10-5M2 16l10 5 10-5"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2V5Zm6-2v16M15 5v16"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 7a9 9 0 1 0 1 8M20 2v6h-6"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+  <symbol id="i-brush" viewBox="0 0 24 24"><path d="m14 13 7-8-2-2-8 7m3 3-3-3M11 10c-7-1-3 8-8 9 9 2 12-3 11-6Z"/></symbol>
+  <symbol id="i-move" viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4m12-8 4 4-4 4"/></symbol>
+  <symbol id="i-erase" viewBox="0 0 24 24"><path d="m14 3 7 7-10 10H7l-5-5L14 3Zm-7 7 7 7m-3 3h11"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="m9 4-6 6 6 6M3 10h11a7 7 0 0 1 0 14"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="4"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+</defs></svg>
+<a class="skip-link" href="#principal">Ir para o conteúdo</a>
+<aside class="sidebar">
+  <a class="brand" href="/" aria-label="SkyLog, base de campo"><svg class="brand-main" viewBox="0 0 220 60" role="img" aria-label="SkyLog"><path d="M14 43 C20 47, 34 45, 34 37 C34 28, 12 28, 13 20 C14 12, 30 9, 37 15" fill="none" stroke="url(#skylog-gradient)" stroke-width="5" stroke-linecap="round"/><circle cx="13" cy="43" r="3.5" fill="#FFFFFF" stroke="#C9D6EE" stroke-width="2.5"/><circle cx="37" cy="15" r="4.5" fill="#F7C948" stroke="none"/><text x="52" y="42" font-family="'Space Mono', monospace" font-size="30" font-weight="700" fill="#FFFFFF" stroke="none">SkyLog</text></svg><svg class="brand-icon" viewBox="0 0 50 60" aria-hidden="true"><path d="M14 43 C20 47, 34 45, 34 37 C34 28, 12 28, 13 20 C14 12, 30 9, 37 15" fill="none" stroke="url(#skylog-gradient)" stroke-width="5" stroke-linecap="round"/><circle cx="13" cy="43" r="3.5" fill="#FFFFFF" stroke="#C9D6EE" stroke-width="2.5"/><circle cx="37" cy="15" r="4.5" fill="#F7C948" stroke="none"/></svg><small>BASE DE CAMPO</small></a>
+  <div class="nav-caption">PAINEL</div>
+  <nav aria-label="Navegação principal">
+    <button class="nav-item active" data-view="sessoes" aria-label="Sessões" title="Sessões" aria-current="page"><svg><use href="#i-grid"/></svg><span>Sessões</span><span class="nav-count" id="nav-count">—</span></button>
+    <button class="nav-item" data-view="planos" aria-label="Planejamento" title="Planejamento"><svg><use href="#i-map"/></svg><span>Planejamento</span></button>
+  </nav>
+
+  <div class="base-card"><span class="status-dot" id="status-dot"></span><div><strong id="status-text">Conectando à base</strong><small id="status-sub">Raspberry Pi · rede local</small></div></div>
+  <div class="sidebar-footer"><span>BASE LOCAL</span><span id="clock"></span></div>
+</aside>
+<main id="principal">
+  <header class="topbar"><div class="breadcrumb">Base de campo <span>/</span> <strong id="breadcrumb-view">Sessões</strong></div><div class="topbar-right"><button class="button primary" id="heading-action" hidden><svg><use href="#i-map"/></svg><span>Nova área</span></button><span class="local-tag"><i></i> AMBIENTE LOCAL</span><button class="icon-button" id="refresh" title="Atualizar dados" aria-label="Atualizar dados"><svg><use href="#i-refresh"/></svg></button></div></header>
+  <div class="notice" id="notice" role="status" hidden></div>
+  <section class="workspace" id="workspace">
+    <aside class="collection-panel" aria-label="Coletas e áreas">
+      <div class="panel-heading"><h2 id="collection-title">Suas sessões</h2><span class="count" id="collection-count">0</span></div>
+      <label class="search"><svg><use href="#i-search"/></svg><input id="search" type="search" placeholder="Buscar sessão..." aria-label="Buscar sessão ou área"></label>
+      <div class="collection-caption"><span id="collection-caption">MAIS RECENTES</span><span>↓</span></div>
+      <div id="collection-list" class="collection-list" aria-live="polite"><p class="empty-list">Carregando coletas…</p></div>
+      <div class="collection-footer"><svg><use href="#i-refresh"/></svg><span>Atualização automática</span></div>
+    </aside>
+    <div class="map-panel">
+      <div class="map-heading"><div><span class="eyebrow" id="map-eyebrow">EXPLORAR SESSÃO</span><h2 id="selection-title">Selecione uma sessão</h2><p id="selection-subtitle">As coletas enviadas pelo aplicativo aparecem aqui.</p></div><button class="icon-button" id="export" title="Exportar pontos em CSV" aria-label="Exportar pontos em CSV" disabled><svg><use href="#i-download"/></svg></button></div>
+      <div class="map-toolbar"><div class="segmented" id="session-tools"><button id="mode-points" class="selected">Camadas</button><button id="mode-surface" title="Superfície interpolada da camada em foco">Superfície</button><button id="mode-coverage">Cobertura</button></div><span class="map-mode-label" id="plan-mode-label" hidden>ÁREA DE COLETA</span><div class="map-tools"><label id="sigma-control" class="check-inline sigma-control" title="Raio de suavização do kernel gaussiano" hidden>σ <input type="range" id="sigma" min="3" max="30" step="1" value="8" aria-label="Suavização em metros"><output id="sigma-value">8 m</output></label><label id="route-control" class="check-inline"><input type="checkbox" id="show-route" checked> Trajeto</label><button class="icon-button small" id="fit" aria-label="Enquadrar mapa" title="Enquadrar mapa"><svg><use href="#i-fit"/></svg></button></div></div>
+      <div class="map-stage"><div id="map" aria-label="Mapa das medições e áreas"></div><div class="map-empty" id="map-empty"><span class="empty-icon"><svg><use href="#i-map"/></svg></span><h3>Nenhuma sessão selecionada</h3><p>Selecione uma sessão para explorar as medições no mapa.</p></div><div class="map-message" id="map-message" hidden></div><div class="map-legends" id="map-legends"></div><div class="drawing-hint" id="drawing-hint" hidden></div></div>
+      <div class="map-footer"><span><i class="point-dot"></i><span id="point-count">Nenhuma sessão selecionada</span></span><span id="map-footer-note">Coordenadas do GPS do celular</span></div>
+    </div>
+    <aside class="inspector" aria-label="Camadas e detalhes">
+      <div id="layers-inspector"><div class="panel-heading"><h2><svg><use href="#i-layers"/></svg> Camadas</h2><span class="count" id="layer-count">0</span></div><p class="panel-intro" id="layers-intro">As medidas registradas nesta coleta, separadas por sensor.</p><label class="field-label" for="layer-focus">CAMADA EM FOCO</label><select id="layer-focus" disabled><option>Selecione uma sessão</option></select><div class="layer-list" id="layer-list"></div><div class="overlay-explainer" id="overlay-explainer" hidden>As camadas ativas se sobrepõem em anéis. A camada em foco fica no centro.</div><div class="focus-summary" id="focus-summary" hidden><div class="focus-summary-top"><span id="focus-source"></span><span class="mini-dot"></span></div><h3 id="focus-name"></h3><div class="focus-value"><strong id="focus-mean">—</strong><span id="focus-unit"></span><small>MÉDIA</small></div><div class="range-stats"><div><span>Mínima</span><strong id="focus-min">—</strong></div><div><span>Máxima</span><strong id="focus-max">—</strong></div></div><svg id="sparkline" viewBox="0 0 240 55" preserveAspectRatio="none" role="img" aria-label="Variação das leituras ao longo da coleta"></svg><p id="focus-samples"></p></div><div id="sensor-note" class="sensor-note"></div></div>
+      <div id="plan-inspector" hidden><div class="panel-heading"><h2>Área de coleta</h2><span class="tag" id="plan-state">RASCUNHO</span></div><div id="plan-form" hidden><label class="field-label" for="plan-name">NOME DA ÁREA</label><input class="text-input" id="plan-name" maxlength="100" placeholder="Ex.: Praça central"><label class="field-label" for="plan-device">ESTAÇÃO</label><input class="text-input" id="plan-device" maxlength="60" value="esp32-01"><label class="field-label">FERRAMENTAS DE DESENHO</label><div class="draw-tools"><button class="tool selected" data-tool="paint" title="Pintar área" aria-label="Pincel" aria-pressed="true"><svg><use href="#i-brush"/></svg><span>Pincel</span></button><button class="tool" data-tool="erase" title="Apagar parte da área" aria-label="Borracha" aria-pressed="false"><svg><use href="#i-erase"/></svg><span>Borracha</span></button><button class="tool" data-tool="move" title="Mover mapa" aria-label="Mover mapa" aria-pressed="false"><svg><use href="#i-move"/></svg><span>Mover</span></button></div><div class="radius-heading"><label class="field-label" for="brush-radius">RAIO DO PINCEL</label><output id="brush-value">15 m</output></div><input id="brush-radius" type="range" min="3" max="100" value="15"><div class="range-labels"><span>3 m</span><span>100 m</span></div><div class="edit-actions"><button class="button" id="undo" disabled><svg><use href="#i-undo"/></svg>Desfazer</button><button class="button subtle" id="clear-drawing">Limpar</button></div><p class="drawing-help">Pinte no mapa onde deseja coletar. Use <b>Mover</b> para navegar e a roda do mouse para aproximar.</p><div class="drawing-count" id="drawing-count">Nenhuma pincelada</div><button class="button primary full" id="save-plan" disabled>Salvar área<svg><use href="#i-check"/></svg></button><button class="button subtle full" id="cancel-edit">Cancelar edição</button></div><div id="plan-details" hidden><p id="plan-description" class="panel-intro"></p><button class="button primary full" id="activate-plan">Ativar para coleta<svg><use href="#i-arrow"/></svg></button><button class="button full" id="edit-plan"><svg><use href="#i-brush"/></svg>Editar desenho</button><button class="button danger subtle full" id="delete-plan">Excluir área</button><div class="section-rule"></div></div></div>
+    </aside>
+  </section>
+  <footer class="page-footer"><span>SkyLog · Base de campo</span><span id="last-update">Conectando à base…</span></footer>
+</main>
+<dialog id="confirm-dialog"><div class="dialog-icon"><svg><use href="#i-map"/></svg></div><h2 id="confirm-title"></h2><p id="confirm-text"></p><div class="dialog-actions"><button class="button" id="confirm-cancel">Cancelar</button><button class="button primary" id="confirm-accept">Confirmar</button></div></dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+</body>
+</html>
