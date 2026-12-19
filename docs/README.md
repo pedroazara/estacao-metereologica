@@ -1,13 +1,36 @@
-# Documentação técnica
+# Documentação
 
-- [Documento consolidado](versoes/2026-10-10-2cd5977-local/documentacao-tecnica.md): captura do estado analisado em 10/10/2026, com imagens, fontes, limitações e evidências.
-- [Organização e limpeza](organizacao/2026-10-10/relatorio.md): estrutura atual, movimentos, remoções e verificações.
-- [Arquitetura e telemetria](04-telemetria.md): fluxo atual e decisões anteriores identificadas como históricas.
-- [Base Raspberry Pi](05-base-raspberry-pi.md): operação atual por HTTP e notas de implantação.
-- [Hardware](../hardware/README.md), [firmware](../firmware/README.md) e [aplicativo](../app/README.md): entradas de cada componente.
+Comece pelo [COMECE-AQUI](COMECE-AQUI.md).
 
-Os documentos `01`, `02` e `03` registram conhecimentos de conexão, protocolo
-WTG e Kalman. São referências técnicas históricas. Os testes/exercícios antigos
-foram removidos a pedido; a matemática e os registros documentais foram mantidos.
-A pasta `versoes` preserva a captura da análise, mesmo quando um arquivo-fonte
-antigo deixa de fazer parte da árvore ativa.
+## Guias atuais
+
+| Documento | Conteúdo |
+|---|---|
+| [COMECE-AQUI.md](COMECE-AQUI.md) | Visão geral, mapa das pastas, ferramentas, testes e regras de colaboração |
+| [sensores.md](sensores.md) | O que cada sensor mede, como funciona e se está em uso |
+| [arquitetura.md](arquitetura.md) | O caminho do dado: ESP32 → app → servidor → site, com formatos |
+| [glossario.md](glossario.md) | Termos técnicos em linguagem simples |
+| [roteiro-futuro.md](roteiro-futuro.md) | Trabalho conhecido que ainda não foi feito |
+| [05-base-raspberry-pi.md](05-base-raspberry-pi.md) | Servidor no Raspberry Pi |
+| [06-hospedagem.md](06-hospedagem.md) | Servidor na internet (alwaysdata), com HTTPS e chave de acesso |
+| [marca/](marca/) | Logo do SkyLog em DXF e SVG |
+
+Entradas de cada parte: [hardware](../hardware/README.md),
+[firmware](../firmware/README.md), [app](../software/app/README.md),
+[servidor e site](../software/servidor/README.md),
+[bancada](../software/bancada/README.md).
+
+## Histórico
+
+Registros de fases anteriores. O código citado neles pode não existir mais.
+
+| Documento | Conteúdo |
+|---|---|
+| [01-guia-conexao-linux.md](01-guia-conexao-linux.md) | Ligar o WTGAHRS3 no Linux (sensor retirado) |
+| [02-protocolo-modbus-wtgahrs3.md](02-protocolo-modbus-wtgahrs3.md) | Protocolo do WTGAHRS3 |
+| [03-filtro-kalman.md](03-filtro-kalman.md) | Teoria e aplicação do filtro de Kalman |
+| [04-telemetria.md](04-telemetria.md) | Decisões de arquitetura, incluindo a fase com MQTT |
+| [versoes/](versoes/2026-10-10-2cd5977-local/documentacao-tecnica.md) | Retrato do projeto em 10/10/2026 |
+| [organizacao/](organizacao/2026-10-10/relatorio.md) | Limpeza de 10/10/2026 |
+
+`datasheets/` guarda os PDFs dos sensores (fora do git).

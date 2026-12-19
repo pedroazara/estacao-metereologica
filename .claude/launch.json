@@ -1,0 +1,35 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "base",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "software/servidor/servidor_telemetria.py",
+        "--porta",
+        "8944"
+      ],
+      "port": 8944
+    },
+    {
+      "name": "base-copia-pi",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "/tmp/claude-1000/-home-pedro-henrique-Documentos-projetos-estacao-metereologica/6ccc5039-9af9-4dcd-a8be-ccec4c47ab61/scratchpad/base-pi/src/servidor_telemetria.py",
+        "--porta",
+        "8945"
+      ],
+      "port": 8945
+    },
+    {
+      "name": "painel-uws",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "software/bancada/painel_uws.py",
+        "--porta-http",
+        "8950"
+      ],
+      "port": 8950
+    }
+  ]
+}

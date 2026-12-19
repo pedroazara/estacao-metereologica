@@ -8,6 +8,8 @@
 > referência histórica e bancada de estudo.
 > Ver [arquitetura atual](04-telemetria.md).
 
+> **Código apagado em 19/12/2026.** Os scripts Python citados aqui (WTGAHRS3, Kalman, painéis antigos e atalhos `bin/estacao*`) foram removidos na reorganização das pastas. Eles continuam no histórico do git, no commit `584f129`.
+
 Documento de referência do filtro implementado em `src/filtro_kalman.py`.
 As lições numeradas e os testes antigos foram removidos na limpeza de
 10/10/2026. As referências abaixo descrevem o estudo histórico, não arquivos

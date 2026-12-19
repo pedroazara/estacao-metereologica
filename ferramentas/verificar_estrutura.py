@@ -15,7 +15,7 @@ def conferir(caminho, contexto):
         ERROS.append(f'{contexto}: {caminho.relative_to(RAIZ) if caminho.is_relative_to(RAIZ) else caminho}')
 
 
-for projeto in (RAIZ / 'hardware/skylog/projetos').iterdir():
+for projeto in (RAIZ / 'hardware/placa/projetos').iterdir():
     if not projeto.is_dir():
         continue
     libs = {}
@@ -49,13 +49,14 @@ for projeto in (RAIZ / 'hardware/skylog/projetos').iterdir():
                     contagens['modelos'] += 1
 
 # Bibliotecas padrão do KiCad dependem da instalação KiCad 10 e não são locais.
-for job in (RAIZ / 'hardware/skylog/fabricacao').rglob('*.gbrjob'):
+for job in (RAIZ / 'hardware/placa/fabricacao').rglob('*.gbrjob'):
     import json
     for arquivo in json.loads(job.read_text()).get('FilesAttributes', []):
         conferir(job.parent / arquivo['Path'], 'Gerber referenciado pelo Job')
 
+# docs/versoes e docs/organizacao são registros históricos: os links antigos ficam como estavam.
 for doc in RAIZ.rglob('*.md'):
-    if any(x in doc.parts for x in ('.git', '.venv', '.dart_tool', 'build', '.gradle', 'originais')):
+    if any(x in doc.parts for x in ('.git', '.venv', '.dart_tool', 'build', '.gradle', 'originais', 'versoes', 'organizacao')):
         continue
     texto = re.sub(r'```.*?```', '', doc.read_text(), flags=re.S)
     for url in re.findall(r'\]\(([^\s)]+)\)', texto):

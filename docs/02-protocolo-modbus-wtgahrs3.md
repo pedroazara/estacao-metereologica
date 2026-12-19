@@ -7,6 +7,8 @@
 > O ESP32 atende GY-302, KY-028, ENS160+AHT21 e o ambiental RS485. GPS e nível
 > sonoro ficam no celular. Ver [arquitetura atual](04-telemetria.md).
 
+> **Código apagado em 19/12/2026.** Os scripts Python citados aqui (WTGAHRS3, Kalman, painéis antigos e atalhos `bin/estacao*`) foram removidos na reorganização das pastas. Eles continuam no histórico do git, no commit `584f129`.
+
 Transcrito da documentação oficial da WitMotion
 ([WIT Standard Modbus Protocol](https://wit-motion.gitbook.io/witmotion-sdk/wit-standard-modbus-protocol/modbus-communication-protocol)).
 Serve como referência de trabalho enquanto os PDFs do Drive não estão à mão.

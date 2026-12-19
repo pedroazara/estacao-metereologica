@@ -8,6 +8,8 @@
 > Suas pinagens e alimentações são específicas do WTGAHRS3 e não devem ser
 > aplicadas ao sensor ambiental. Ver [arquitetura atual](04-telemetria.md).
 
+> **Código apagado em 19/12/2026.** Os scripts Python citados aqui (WTGAHRS3, Kalman, painéis antigos e atalhos `bin/estacao*`) foram removidos na reorganização das pastas. Eles continuam no histórico do git, no commit `584f129`.
+
 Do zero até ler latitude/longitude no terminal. Siga na ordem; cada passo tem
 uma verificação antes de avançar.
 

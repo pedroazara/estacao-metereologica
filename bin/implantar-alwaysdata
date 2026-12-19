@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+#
+# Envia a base para a alwaysdata por SSH. Ver docs/06-hospedagem.md.
+#
+#   implantar-alwaysdata CONTA            envia o codigo (software/servidor/, com o site)
+#   implantar-alwaysdata CONTA --dados    envia tambem o que falta em data/
+#
+# O codigo no servidor passa a ser igual ao local, em ~/skylog/software/servidor/.
+# O comando do site na alwaysdata deve ser:
+#   python3 -u software/servidor/servidor_telemetria.py --host $IP --porta $PORT
+#
+# Em data/ nada e apagado nem sobrescrito: so entram arquivos que o servidor ainda nao tem.
+# Depois de enviar, reinicie o site no painel (Web > Sites).
+
+set -euo pipefail
+
+CONTA="${1:-}"
+MODO="${2:-}"
+if [[ -z "$CONTA" || ( -n "$MODO" && "$MODO" != "--dados" ) ]]; then
+    echo "uso: $(basename "$0") CONTA [--dados]" >&2
+    exit 2
+fi
+
+ORIGEM="${BASH_SOURCE[0]}"
+while [[ -L "$ORIGEM" ]]; do
+    PASTA="$(cd -P "$(dirname "$ORIGEM")" && pwd)"
+    ORIGEM="$(readlink "$ORIGEM")"
+    [[ "$ORIGEM" != /* ]] && ORIGEM="$PASTA/$ORIGEM"
+done
+RAIZ="$(cd -P "$(dirname "$ORIGEM")/.." && pwd)"
+
+DESTINO="${CONTA}@ssh-${CONTA}.alwaysdata.net"
+PASTA_REMOTA="skylog"
+
+ssh "$DESTINO" "mkdir -p $PASTA_REMOTA/software/servidor $PASTA_REMOTA/data/sincronizadas"
+
+echo "enviando codigo..."
+rsync -az --delete \
+    --exclude '__pycache__/' --exclude '*.pyc' --exclude '/data/' \
+    "$RAIZ/software/servidor/" "$DESTINO:$PASTA_REMOTA/software/servidor/"
+
+if [[ "$MODO" == "--dados" ]]; then
+    echo "enviando dados que o servidor ainda nao tem..."
+    rsync -az --ignore-existing \
+        "$RAIZ/data/sincronizadas/" "$DESTINO:$PASTA_REMOTA/data/sincronizadas/"
+    if [[ -f "$RAIZ/data/estacao.db" ]]; then
+        rsync -az --ignore-existing \
+            "$RAIZ/data/estacao.db" "$DESTINO:$PASTA_REMOTA/data/estacao.db"
+    fi
+fi
+
+echo "pronto. Reinicie o site em Web > Sites e abra https://${CONTA}.alwaysdata.net/"

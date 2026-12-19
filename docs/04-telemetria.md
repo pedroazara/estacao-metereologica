@@ -1,5 +1,7 @@
 # Telemetria — arquitetura do sistema
 
+> **Documento em parte histórico.** A visão atual e resumida do caminho do dado está em [arquitetura.md](arquitetura.md). A partir de "Referência da arquitetura anterior", este texto descreve a fase com MQTT, Kalman e WTGAHRS3; o código Python dessa fase foi apagado em 19/12/2026 e continua no histórico do git (commit `584f129`).
+
 ## Arquitetura da V1 — atualizada em 09/10/2026
 
 O ESP32 fica responsável por **quatro módulos externos**: luminosidade GY-302,
@@ -75,7 +77,7 @@ registra as divergências e testes locais.
 
 ## Registros e transporte existentes
 
-A implementação em [gravador.dart](../app/lib/armazenamento/gravador.dart)
+A implementação em [gravador.dart](../software/app/lib/armazenamento/gravador.dart)
 grava JSONL com `src`, `ts_app` e `m`. `ts_app` é o horário registrado pelo
 telefone ao anexar o dado; para os dados recebidos da estação, não representa
 um carimbo de aquisição gerado no ESP32.
@@ -84,10 +86,10 @@ Os registros de GPS já incluem latitude, longitude, precisão, velocidade e
 rumo em `m`. Os de som já incluem nível em dBFS, nível em dB SPL estimado
 quando calibrado, estado de calibração, janela e indicadores de saturação ou
 ausência de sinal. As fontes são, respectivamente,
-[estacao_ble.dart](../app/lib/ble/estacao_ble.dart) e
-[central_sensores.dart](../app/lib/coleta/central_sensores.dart).
+[estacao_ble.dart](../software/app/lib/ble/estacao_ble.dart) e
+[central_sensores.dart](../software/app/lib/coleta/central_sensores.dart).
 
-O [sincronizador](../app/lib/rede/sincronizador.dart) envia o arquivo para
+O [sincronizador](../software/app/lib/rede/sincronizador.dart) envia o arquivo para
 `POST /sync` na base, como `application/x-ndjson`, e preserva a cópia local.
 BLE recebe as leituras da estação durante a coleta; HTTP envia a sessão
 salva para a base. O MQTT e os contratos de posição/IMU do ESP32 ainda
@@ -455,7 +457,7 @@ entrega para quem assinou. Não interpreta o conteúdo — só roteia.
 
 ```bash
 sudo apt install mosquitto mosquitto-clients
-sudo cp servidor/mosquitto-estacao.conf /etc/mosquitto/conf.d/estacao.conf
+sudo cp software/servidor/implantacao/mosquitto-estacao.conf /etc/mosquitto/conf.d/estacao.conf
 sudo systemctl restart mosquitto
 ```
 
@@ -463,7 +465,7 @@ sudo systemctl restart mosquitto
 fábrica: sem configuração ele escuta apenas em `localhost` e recusa cliente
 anônimo. Como o ESP32 vem de outra máquina da rede, sem isso ele nunca
 conecta — e a falha aparece só como "Connection refused" no monitor serial,
-sem nada útil no log. O `servidor/mosquitto-estacao.conf` resolve os dois
+sem nada útil no log. O `software/servidor/implantacao/mosquitto-estacao.conf` resolve os dois
 pontos (`listener 1883 0.0.0.0` e `allow_anonymous true`).
 
 `allow_anonymous true` vale para rede local doméstica. Antes de expor o

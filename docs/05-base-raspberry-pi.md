@@ -19,12 +19,157 @@ serve, como preparar e o que ela não aguenta.
 
 ---
 
-## Operação atual conferida em 10/10/2026
+## Mudança de pastas em 19/12/2026
+
+O servidor saiu de `src/` e agora fica em `software/servidor/`, com o site em
+`software/servidor/web/`. Um Raspberry instalado antes dessa data precisa ser
+atualizado uma vez:
+
+```bash
+cd ~/estacao
+git pull
+sudo cp software/servidor/implantacao/telemetria.service /etc/systemd/system/telemetria.service
+sudo systemctl daemon-reload
+sudo systemctl restart telemetria
+systemctl status telemetria      # deve mostrar "active (running)"
+```
+
+A pasta `data/` continua na raiz do repositório e não muda.
+
+## Painel multicamadas — 14/10/2026
+
+O painel de sessões e planejamento passa a trabalhar com **uma camada por
+grandeza e origem**. Temperatura do RS485 e temperatura do KY-028, por exemplo,
+possuem nuvens, escalas e estatísticas próprias. O mesmo conjunto de camadas
+acompanha os pontos quando eles são consultados dentro de uma área planejada.
+
+### Operação
+
+Na raiz do projeto, inicie a base com:
+
+```bash
+python3 software/servidor/servidor_telemetria.py --porta 8771
+```
+
+Abra `http://raspberrypi.local:8771/` na mesma rede, ou use o IP da base.
+Em **Sessões**, escolha uma coleta e a camada em foco; os controles de
+visibilidade permitem comparar mais de uma camada no mapa. Em **Planejamento**,
+escolha uma área salva para consultar suas medições, ou desenhe uma nova área
+com o pincel, salve-a e ative-a para o dispositivo correspondente. A ativação
+mantém um plano por dispositivo disponível para o aplicativo.
+
+O servidor usa Python e SQLite da biblioteca padrão, sem MQTT ou Kalman.
+Os arquivos da interface ficam em `software/servidor/web/`; essa pasta deve acompanhar os
+módulos Python ao atualizar o Raspberry. O mapa utiliza Leaflet e cartografia
+online. Receber as sessões pela rede local não depende de um broker.
+
+### Interface e implantação
+
+A interface usa a identidade SkyLog (símbolo em S, azul e amarelo, Space Mono),
+sem os cartões de indicadores superiores. A lista de sessões, o mapa e as
+camadas ocupam a área principal. Pincel, borracha, mover e desfazer ficam no
+editor de áreas. CSV exporta as coordenadas e todas as camadas da seleção.
+O zoom chega ao nível 22; acima do nível 19, amplia a cartografia disponível.
+
+Leaflet 1.9.4, fontes e SVGs são servidos localmente por `software/servidor/web/assets/`.
+Somente os tiles do OpenStreetMap exigem internet. Licenças e origem dos
+recursos estão junto dos arquivos.
+
+Atualização implantada no Raspberry em **14/10/2026**: serviço `telemetria`
+ativo, integridade SQLite conferida, 12 arquivos brutos e 5 planos preservados.
+Backup anterior: `/home/pedro/estacao/backups/painel-20261014-113840/`.
+As 11 sessões existentes foram mantidas e um JSONL que ainda não constava no
+banco passou a aparecer. Um bruto antigo vazio/ilegível conservou seu derivado.
+Nenhum conjunto sintético de teste foi enviado ao Raspberry.
+
+Validação: 24 testes Python, 11 testes JavaScript e inspeção no navegador
+(criação/ativação de área, cobertura, camadas, zoom e largura de celular).
+
+### Seleção e unidades
+
+A escolha efetiva dos sensores é feita no **aplicativo do celular**, que recebe
+as leituras do ESP32 por Bluetooth. O primeiro registro JSONL da coleta tem
+`src=selecao` e `m.sensores`, com a seleção fixa durante aquela sessão.
+O painel usa esses metadados; não altera a configuração de aquisição do ESP32.
+Para arquivos antigos sem seleção registrada, identifica as camadas pelos
+campos que realmente existem.
+
+| Sensor selecionado no app | Camadas no painel | Unidade |
+|---|---|---|
+| `gpsCelular` | Velocidade, precisão horizontal e rumo | km/h, m e graus |
+| `somCelular` | Nível digital e nível sonoro estimado com calibração | dBFS e dB SPL estimado |
+| `ambienteRs485` | Temperatura e umidade do RS485 | °C e % |
+| `luminosidadeGy302` | Luminosidade | lx |
+| `temperaturaKy028` | Temperatura auxiliar KY-028 | °C |
+| `temperaturaKy013` | Temperatura auxiliar KY-013, compatibilidade legada | °C |
+| `ruidoKy038` | Ruído estimado KY-038, compatibilidade legada | dB estimados |
+
+O som do celular alimenta suas próprias camadas. **dBFS é nível digital**;
+o valor em dB SPL é uma estimativa que exige `calibrado=true` e leitura válida.
+Ele não é combinado com o KY-038. Silêncio digital não vira zero acústico;
+os metadados conservam os indicadores de silêncio, saturação, ajuste e janela
+de captura. A média exibida resume aritmeticamente os valores da camada e não
+representa um cálculo de Leq. Nenhum áudio é armazenado.
+
+**ENS160+AHT21 continua pendente no firmware principal e no aplicativo.**
+O catálogo da base já distingue os campos explícitos `ens160_eco2`,
+`ens160_tvoc`, `ens160_aqi`, `aht21_temp` e `aht21_umid`, para futura integração.
+Isso não indica que esses módulos estejam transmitindo: sem seleção ou dados,
+não há camadas medidas desses sensores. `temp` e `umid` permanecem associados
+ao RS485. O eCO₂ previsto é estimado em ppm, TVOC em ppb e AQI UBA usa a escala
+de 1 a 5.
+
+### Associação com GPS e dados ausentes
+
+Cada ponto é um fix do telefone e conserva apenas as últimas leituras
+anteriores, com até **5 segundos** de idade. O processador ordena os registros
+por `ts_app`, que é o horário de chegada ao aplicativo; não é um novo carimbo
+do sensor. Arquivos sem indicação de fuso são interpretados como
+`America/Sao_Paulo`. As coordenadas não passam por Kalman.
+
+Valores ausentes ou inválidos não viram zero, e `lux=-1` do protocolo legado
+não é iluminação válida. Zero lux e zero de temperatura continuam válidos.
+Como o aplicativo permite intervalos ambientais maiores que 5 segundos,
+essas configurações podem deixar intervalos sem pontos coloridos na camada:
+a base não mantém indefinidamente a última leitura.
+
+Uma sessão sem GPS conserva seleção, amostras e estatísticas, porém fica sem
+nuvem geográfica. Uma camada selecionada sem leitura pode constar com zero
+amostras; isso não equivale a uma medição de valor zero. As estatísticas dos
+pontos representados e das amostras originais são mantidas separadamente.
+
+### Atualização e compatibilidade
+
+O bruto continua em `data/sincronizadas/` e o derivado em `data/estacao.db`.
+Na partida, a base migra o esquema e reconstrói sessões novas, modificadas ou
+processadas por versão anterior. Antes da reconstrução, cria uma cópia do
+banco existente com sufixo `.backup-<data>-<hora>`. O processador não reescreve
+os JSONL e preserva sessões anteriores se o arquivo estiver ilegível ou vazio.
+Sessões sem o bruto continuam disponíveis pelas colunas legadas do banco.
+
+Para executar a atualização manualmente na raiz:
+
+```bash
+python3 software/servidor/processar_sessao.py --reprocessar-pendentes data/sincronizadas
+```
+
+As APIs `/sessao`, `/plano/pontos` e `/sessao/cobertura` incluem valores por
+camada; `/plano/camadas` fornece o catálogo das medições daquela área. Os
+campos ambientais antigos permanecem disponíveis para compatibilidade.
+A identificação do dispositivo preserva nomes como `esp32-01`, mesmo quando
+o aplicativo antigo manda o cabeçalho truncado `esp32`. Planos antigos só têm
+essa identificação corrigida automaticamente quando o destino é inequívoco.
+
+O registro de 10/10/2026 abaixo documenta o comportamento anterior; as
+limitações sobre som e camadas daquele registro foram substituídas por esta
+seção. Os estudos históricos seguintes permanecem preservados.
+
+## Registro da operação conferida em 10/10/2026
 
 Na raiz do projeto:
 
 ```bash
-python3 src/servidor_telemetria.py --porta 8771
+python3 software/servidor/servidor_telemetria.py --porta 8771
 ```
 
 A base atual usa Python e SQLite da biblioteca padrão; recebe `POST /sync` e
@@ -34,7 +179,7 @@ O processamento associa o último ambiente ao GPS do telefone, sem Kalman.
 Sessões sem GPS geram zero pontos; som do telefone permanece somente no JSONL.
 O mapa atual usa Leaflet e tiles online; a proposta de canvas offline abaixo
 não foi a implementação adotada. Adaptar usuário/caminhos do arquivo real
-[`telemetria.service`](../servidor/telemetria.service) antes da instalação.
+[`telemetria.service`](../software/servidor/implantacao/telemetria.service) antes da instalação.
 
 A [documentação versionada](versoes/2026-10-10-2cd5977-local/documentacao-tecnica.md)
 contém interfaces, limitações, resultados de testes e roteiro de validação.
@@ -68,7 +213,7 @@ Consequências que só a base entrega:
   dados derivados já existe em SQLite; os arquivos crus ficam em JSONL separado.
 
 **Isto não é uma escolha de arquitetura, é de implantação.** O
-`src/servidor_telemetria.py` roda igual nos dois. Desenvolva no PC (iteração
+`software/servidor/servidor_telemetria.py` roda igual nos dois. Desenvolva no PC (iteração
 rápida), implante no Pi (o produto). Zero reescrita.
 
 ---
@@ -144,7 +289,7 @@ não têm problema em ARM.
 ### 4. Broker
 
 ```bash
-sudo cp servidor/mosquitto-estacao.conf /etc/mosquitto/conf.d/estacao.conf && sudo systemctl restart mosquitto
+sudo cp software/servidor/implantacao/mosquitto-estacao.conf /etc/mosquitto/conf.d/estacao.conf && sudo systemctl restart mosquitto
 ```
 
 O arquivo de config **não é opcional** — o Mosquitto 2.0 sem configuração só
@@ -154,6 +299,9 @@ escuta em `localhost` e recusa cliente anônimo. As armadilhas dessa instalaçã
 
 ### 5. Teste do caminho MQTT legado, sem hardware nenhum
 
+> **Código apagado em 19/12/2026.** Os scripts desta seção (`simular_estacao.py`, `monitor_terminal.py`, `scan_barramento.py`, `mapa_ao_vivo.py` e os atalhos `bin/estacao*`) não existem mais na árvore atual. Ficam no histórico do git (commit `584f129`).
+
+
 Este roteiro dependia do servidor antigo com assinatura MQTT. O simulador foi removido na limpeza de 10/10/2026; o servidor atual não recebe MQTT; o ensaio
 completo abaixo é apenas registro histórico. Teste a versão atual por `/sync`,
 conforme a documentação versionada.
@@ -161,7 +309,7 @@ conforme a documentação versionada.
 No Pi, suba o servidor:
 
 ```bash
-python3 src/servidor_telemetria.py
+python3 software/servidor/servidor_telemetria.py
 ```
 
 E do **PC**, aponte o simulador para o Pi:
@@ -186,6 +334,9 @@ broker; se não aparece, investigue publicador e rede. Essa regra não cobre
 as sessões que o aplicativo envia por HTTP.
 
 ### 5.1 Monitor de terminal
+
+> **Código apagado em 19/12/2026.** Os scripts desta seção (`simular_estacao.py`, `monitor_terminal.py`, `scan_barramento.py`, `mapa_ao_vivo.py` e os atalhos `bin/estacao*`) não existem mais na árvore atual. Ficam no histórico do git (commit `584f129`).
+
 
 `src/monitor_terminal.py` é a tela de operação da base por SSH — a resposta
 rápida para *"está chegando dado, e o servidor está processando?"*. Na base ele
@@ -233,6 +384,9 @@ monitorar a base a partir do notebook.
 
 ### 6. Adaptador RS485-USB no Pi — bancada legada
 
+> **Código apagado em 19/12/2026.** Os scripts desta seção (`simular_estacao.py`, `monitor_terminal.py`, `scan_barramento.py`, `mapa_ao_vivo.py` e os atalhos `bin/estacao*`) não existem mais na árvore atual. Ficam no histórico do git (commit `584f129`).
+
+
 A base recebe as sessões do telefone; a leitura dos quatro módulos externos
 cabe ao ESP32. O adaptador direto no Pi é opcional para bancada e manutenção
 das ferramentas WTG antigas:
@@ -257,8 +411,8 @@ Description=Servidor de telemetria da estacao
 After=network.target mosquitto.service
 
 [Service]
-ExecStart=/home/pedro/estacao/.venv/bin/python3 /home/pedro/estacao/src/servidor_telemetria.py
-WorkingDirectory=/home/pedro/estacao/src
+ExecStart=/home/pedro/estacao/.venv/bin/python3 /home/pedro/estacao/software/servidor/servidor_telemetria.py
+WorkingDirectory=/home/pedro/estacao/software/servidor
 Restart=always
 User=pedro
 
