@@ -5,7 +5,7 @@
       "name": "base",
       "runtimeExecutable": "python3",
       "runtimeArgs": [
-        "src/servidor_telemetria.py",
+        "software/servidor/servidor_telemetria.py",
         "--porta",
         "8944"
       ],
@@ -25,7 +25,7 @@
       "name": "painel-uws",
       "runtimeExecutable": "python3",
       "runtimeArgs": [
-        "src/painel_uws.py",
+        "software/bancada/painel_uws.py",
         "--porta-http",
         "8950"
       ],

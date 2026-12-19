@@ -1,6 +1,4 @@
-# Utilitários seriais preservados; a base HTTP usa somente a biblioteca padrão.
+# Dependências Python do SkyLog.
+# O servidor (software/servidor/) usa só a biblioteca padrão do Python.
+# pyserial é usado pelos scripts de bancada da UWS-SDTH (software/bancada/).
 pyserial>=3.5
-minimalmodbus>=2.1.1
-
-# Monitor MQTT legado (src/monitor_terminal.py); não é dependência da base HTTP.
-paho-mqtt>=2.1.0

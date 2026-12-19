@@ -1,6 +1,6 @@
 # Base hospedada na internet
 
-A base (`src/servidor_telemetria.py`) pode rodar fora do Raspberry, em um
+A base (`software/servidor/servidor_telemetria.py`) pode rodar fora do Raspberry, em um
 servidor que fica ligado o tempo todo. O aplicativo sincroniza por HTTPS de
 qualquer lugar com internet e o site abre em qualquer navegador. A coleta em
 campo não muda: continua gravada no celular e é enviada depois.
@@ -63,9 +63,17 @@ Na raiz do projeto, no computador:
 bin/implantar-alwaysdata CONTA --dados
 ```
 
-O comando copia `src/` para `~/skylog/src/` e, com `--dados`, copia
+O comando copia `software/servidor/` (servidor e site) para `~/skylog/software/servidor/` e, com `--dados`, copia
 `data/sincronizadas/` e `data/estacao.db` que ainda não existirem no servidor.
 Nada que já está no servidor é sobrescrito em `data/`.
+
+### Instalação feita antes de 19/12/2026
+
+O servidor mudou de `src/` para `software/servidor/`. Depois do primeiro envio
+com o script novo, troque o **Comando** do site em **Web > Sites** para
+`python3 -u software/servidor/servidor_telemetria.py --host $IP --porta $PORT`
+e reinicie o site. A pasta antiga `~/skylog/src/` pode ser apagada pelo SSH
+depois de conferir que o site abriu. Os dados em `~/skylog/data/` não mudam.
 
 ### 3. Criar o site
 
@@ -75,7 +83,7 @@ Em **Web > Sites**, edite o site padrão (ou adicione um) com:
 |---|---|
 | Endereços | `CONTA.alwaysdata.net` |
 | Tipo | Programa de usuário (User program) |
-| Comando | `python3 -u src/servidor_telemetria.py --host $IP --porta $PORT` |
+| Comando | `python3 -u software/servidor/servidor_telemetria.py --host $IP --porta $PORT` |
 | Diretório de trabalho | `skylog` |
 | Ambiente | `SKYLOG_TOKEN=<chave>` |
 

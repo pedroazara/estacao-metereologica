@@ -19,6 +19,23 @@ serve, como preparar e o que ela não aguenta.
 
 ---
 
+## Mudança de pastas em 19/12/2026
+
+O servidor saiu de `src/` e agora fica em `software/servidor/`, com o site em
+`software/servidor/web/`. Um Raspberry instalado antes dessa data precisa ser
+atualizado uma vez:
+
+```bash
+cd ~/estacao
+git pull
+sudo cp software/servidor/implantacao/telemetria.service /etc/systemd/system/telemetria.service
+sudo systemctl daemon-reload
+sudo systemctl restart telemetria
+systemctl status telemetria      # deve mostrar "active (running)"
+```
+
+A pasta `data/` continua na raiz do repositório e não muda.
+
 ## Painel multicamadas — 14/10/2026
 
 O painel de sessões e planejamento passa a trabalhar com **uma camada por
@@ -31,7 +48,7 @@ acompanha os pontos quando eles são consultados dentro de uma área planejada.
 Na raiz do projeto, inicie a base com:
 
 ```bash
-python3 src/servidor_telemetria.py --porta 8771
+python3 software/servidor/servidor_telemetria.py --porta 8771
 ```
 
 Abra `http://raspberrypi.local:8771/` na mesma rede, ou use o IP da base.
@@ -42,7 +59,7 @@ com o pincel, salve-a e ative-a para o dispositivo correspondente. A ativação
 mantém um plano por dispositivo disponível para o aplicativo.
 
 O servidor usa Python e SQLite da biblioteca padrão, sem MQTT ou Kalman.
-Os arquivos da interface ficam em `src/web/`; essa pasta deve acompanhar os
+Os arquivos da interface ficam em `software/servidor/web/`; essa pasta deve acompanhar os
 módulos Python ao atualizar o Raspberry. O mapa utiliza Leaflet e cartografia
 online. Receber as sessões pela rede local não depende de um broker.
 
@@ -54,7 +71,7 @@ camadas ocupam a área principal. Pincel, borracha, mover e desfazer ficam no
 editor de áreas. CSV exporta as coordenadas e todas as camadas da seleção.
 O zoom chega ao nível 22; acima do nível 19, amplia a cartografia disponível.
 
-Leaflet 1.9.4, fontes e SVGs são servidos localmente por `src/web/assets/`.
+Leaflet 1.9.4, fontes e SVGs são servidos localmente por `software/servidor/web/assets/`.
 Somente os tiles do OpenStreetMap exigem internet. Licenças e origem dos
 recursos estão junto dos arquivos.
 
@@ -133,7 +150,7 @@ Sessões sem o bruto continuam disponíveis pelas colunas legadas do banco.
 Para executar a atualização manualmente na raiz:
 
 ```bash
-python3 src/processar_sessao.py --reprocessar-pendentes data/sincronizadas
+python3 software/servidor/processar_sessao.py --reprocessar-pendentes data/sincronizadas
 ```
 
 As APIs `/sessao`, `/plano/pontos` e `/sessao/cobertura` incluem valores por
@@ -152,7 +169,7 @@ seção. Os estudos históricos seguintes permanecem preservados.
 Na raiz do projeto:
 
 ```bash
-python3 src/servidor_telemetria.py --porta 8771
+python3 software/servidor/servidor_telemetria.py --porta 8771
 ```
 
 A base atual usa Python e SQLite da biblioteca padrão; recebe `POST /sync` e
@@ -162,7 +179,7 @@ O processamento associa o último ambiente ao GPS do telefone, sem Kalman.
 Sessões sem GPS geram zero pontos; som do telefone permanece somente no JSONL.
 O mapa atual usa Leaflet e tiles online; a proposta de canvas offline abaixo
 não foi a implementação adotada. Adaptar usuário/caminhos do arquivo real
-[`telemetria.service`](../servidor/telemetria.service) antes da instalação.
+[`telemetria.service`](../software/servidor/implantacao/telemetria.service) antes da instalação.
 
 A [documentação versionada](versoes/2026-10-10-2cd5977-local/documentacao-tecnica.md)
 contém interfaces, limitações, resultados de testes e roteiro de validação.
@@ -196,7 +213,7 @@ Consequências que só a base entrega:
   dados derivados já existe em SQLite; os arquivos crus ficam em JSONL separado.
 
 **Isto não é uma escolha de arquitetura, é de implantação.** O
-`src/servidor_telemetria.py` roda igual nos dois. Desenvolva no PC (iteração
+`software/servidor/servidor_telemetria.py` roda igual nos dois. Desenvolva no PC (iteração
 rápida), implante no Pi (o produto). Zero reescrita.
 
 ---
@@ -272,7 +289,7 @@ não têm problema em ARM.
 ### 4. Broker
 
 ```bash
-sudo cp servidor/mosquitto-estacao.conf /etc/mosquitto/conf.d/estacao.conf && sudo systemctl restart mosquitto
+sudo cp software/servidor/implantacao/mosquitto-estacao.conf /etc/mosquitto/conf.d/estacao.conf && sudo systemctl restart mosquitto
 ```
 
 O arquivo de config **não é opcional** — o Mosquitto 2.0 sem configuração só
@@ -282,6 +299,9 @@ escuta em `localhost` e recusa cliente anônimo. As armadilhas dessa instalaçã
 
 ### 5. Teste do caminho MQTT legado, sem hardware nenhum
 
+> **Código apagado em 19/12/2026.** Os scripts desta seção (`simular_estacao.py`, `monitor_terminal.py`, `scan_barramento.py`, `mapa_ao_vivo.py` e os atalhos `bin/estacao*`) não existem mais na árvore atual. Ficam no histórico do git (commit `584f129`).
+
+
 Este roteiro dependia do servidor antigo com assinatura MQTT. O simulador foi removido na limpeza de 10/10/2026; o servidor atual não recebe MQTT; o ensaio
 completo abaixo é apenas registro histórico. Teste a versão atual por `/sync`,
 conforme a documentação versionada.
@@ -289,7 +309,7 @@ conforme a documentação versionada.
 No Pi, suba o servidor:
 
 ```bash
-python3 src/servidor_telemetria.py
+python3 software/servidor/servidor_telemetria.py
 ```
 
 E do **PC**, aponte o simulador para o Pi:
@@ -314,6 +334,9 @@ broker; se não aparece, investigue publicador e rede. Essa regra não cobre
 as sessões que o aplicativo envia por HTTP.
 
 ### 5.1 Monitor de terminal
+
+> **Código apagado em 19/12/2026.** Os scripts desta seção (`simular_estacao.py`, `monitor_terminal.py`, `scan_barramento.py`, `mapa_ao_vivo.py` e os atalhos `bin/estacao*`) não existem mais na árvore atual. Ficam no histórico do git (commit `584f129`).
+
 
 `src/monitor_terminal.py` é a tela de operação da base por SSH — a resposta
 rápida para *"está chegando dado, e o servidor está processando?"*. Na base ele
@@ -361,6 +384,9 @@ monitorar a base a partir do notebook.
 
 ### 6. Adaptador RS485-USB no Pi — bancada legada
 
+> **Código apagado em 19/12/2026.** Os scripts desta seção (`simular_estacao.py`, `monitor_terminal.py`, `scan_barramento.py`, `mapa_ao_vivo.py` e os atalhos `bin/estacao*`) não existem mais na árvore atual. Ficam no histórico do git (commit `584f129`).
+
+
 A base recebe as sessões do telefone; a leitura dos quatro módulos externos
 cabe ao ESP32. O adaptador direto no Pi é opcional para bancada e manutenção
 das ferramentas WTG antigas:
@@ -385,8 +411,8 @@ Description=Servidor de telemetria da estacao
 After=network.target mosquitto.service
 
 [Service]
-ExecStart=/home/pedro/estacao/.venv/bin/python3 /home/pedro/estacao/src/servidor_telemetria.py
-WorkingDirectory=/home/pedro/estacao/src
+ExecStart=/home/pedro/estacao/.venv/bin/python3 /home/pedro/estacao/software/servidor/servidor_telemetria.py
+WorkingDirectory=/home/pedro/estacao/software/servidor
 Restart=always
 User=pedro
 

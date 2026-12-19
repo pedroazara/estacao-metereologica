@@ -1,14 +1,30 @@
-# Hardware — Skylog
+# Hardware — SkyLog
 
-O projeto eletrônico está concentrado em [skylog/](skylog/README.md).
+A placa de interface do SkyLog reúne o ESP32, o conversor RS485, a entrada de
+alimentação e os conectores dos sensores. Os sensores ficam fora da placa,
+ligados por cabos. Tudo está em [placa/](placa/README.md).
 
-- [Projeto de desenvolvimento](skylog/projetos/desenvolvimento/skylog.kicad-pedro_sch.kicad_pro): variante com as alterações locais mais recentes.
-- [Referência bicamada](skylog/projetos/referencia-bicamada/skylog.kicad_pro): proposta anterior, separada do desenvolvimento.
-- [Bibliotecas](skylog/bibliotecas/README.md): símbolos, footprints e modelos associados.
-- [Fabricação](skylog/fabricacao/README.md): exportações existentes e seu estado de validação.
-- [Documento técnico](../docs/versoes/2026-10-10-2cd5977-local/documentacao-tecnica.md): arquitetura, conexões, materiais e testes.
+| Item | Onde |
+|---|---|
+| [Projeto em desenvolvimento](placa/projetos/desenvolvimento/skylog.kicad-pedro_sch.kicad_pro) | Variante atual, face única (B.Cu), 100 × 100 mm |
+| [Referência bicamada](placa/projetos/referencia-bicamada/skylog.kicad_pro) | Proposta anterior, duas faces |
+| [Bibliotecas](placa/bibliotecas/README.md) | Símbolos, footprints e modelos 3D próprios |
+| [Fabricação](placa/fabricacao/README.md) | Exportações (Gerber, DXF para laser de fibra) e estado de validação |
+| [Documentação](placa/documentacao/conversor-rs485.md) | Conversor RS485 e footprint do sensor |
 
-Abra o arquivo `.kicad_pro` da variante escolhida no KiCad 10. Preserve a pasta
-`skylog` inteira ao mover o hardware para outro computador, pois os projetos
-compartilham bibliotecas locais. Nenhuma variante foi liberada para fabricação
-por esta reorganização.
+## Como abrir
+
+1. Instale o **KiCad 10**.
+2. Abra o arquivo `.kicad_pro` da variante desejada (normalmente a de desenvolvimento).
+3. As bibliotecas próprias carregam sozinhas, por caminho relativo. Por isso,
+   **mova ou copie a pasta `placa/` inteira**, nunca só a pasta do projeto.
+
+Para conferir se nenhuma biblioteca ou modelo 3D ficou com caminho quebrado:
+
+```bash
+python3 ferramentas/verificar_estrutura.py
+```
+
+Quais sensores ligam em quais pinos: [docs/sensores.md](../docs/sensores.md).
+Nenhuma variante foi liberada para fabricação ainda; ver
+[roteiro para o futuro](../docs/roteiro-futuro.md).

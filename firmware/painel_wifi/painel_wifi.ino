@@ -23,7 +23,7 @@
  * rede Wi-Fi" no rodape), sem precisar regravar o firmware.
  *
  * TELEMETRIA MQTT: alem do painel local, o ESP32 publica num broker Mosquitto
- * rodando na base (Raspberry Pi), onde src/servidor_telemetria.py roda o Kalman e
+ * rodando na base (Raspberry Pi), onde software/servidor/servidor_telemetria.py roda o Kalman e
  * grava CSV. Topicos separados por taxa:
  *
  *     estacao/<dev>/pos      1 Hz     posicao GPS
@@ -60,7 +60,7 @@
  * AO->GPIO35 e AO->GPIO39 respectivamente (GPIO33 e GPIO34 nao responderam
  * nesta placa - fiacao, nao os pinos; evite tambem GPIO26/outro ADC2, que
  * conflita com o Wi-Fi), 3V3, calibrados contra o RS485 (ver
- * src/calibrar_ky028.py e firmware/teste_ky028/, firmware/teste_ky013/).
+ * software/bancada/calibrar_ky028.py e firmware/diagnosticos/teste_ky028/, firmware/teste_ky013/).
  *
  * GY-302 (chip BH1750, luminosidade): SDA->GPIO21, SCL->GPIO22, 3V3,
  * ADDR->GND (endereco 0x23). Digital via I2C, ja calibrado de fabrica em
@@ -116,7 +116,7 @@ static const float SOM_COEF_B = 21.926f;
 static const uint8_t PINO_KY028_AO = 35;
 static const uint8_t PINO_KY013_AO = 39;  // GPIO33 e GPIO34 nao responderam nessa placa (fiacao) - 39 e "SN"/"VN" na serigrafia
 
-// Coeficientes de src/calibrar_ky028.py (mesma equacao pros dois termistores,
+// Coeficientes de software/bancada/calibrar_ky028.py (mesma equacao pros dois termistores,
 // so os coeficientes mudam): 1/T = a*ln((1-x)/x) + b, x = adc/4095.
 static const float KY028_CAL_A = -0.000196f;
 static const float KY028_CAL_B = 0.003763f;
@@ -155,7 +155,7 @@ static const uint8_t  SLOT_GPS_B    = 19;
 
 // -- MQTT --------------------------------------------------------------------
 // Nome mDNS da BASE: o Raspberry Pi que roda o Mosquitto e o
-// src/servidor_telemetria.py. Sem o sufixo ".local" — o MDNS.queryHost recebe
+// software/servidor/servidor_telemetria.py. Sem o sufixo ".local" — o MDNS.queryHost recebe
 // so o nome do host. Deixe vazio ("") para desligar o envio MQTT e usar so o
 // painel local.
 //
